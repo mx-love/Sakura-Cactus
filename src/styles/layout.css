@@ -510,12 +510,15 @@
   height: 1rem;
   flex: none;
   stroke-width: 1.7;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .sc-theme-option {
-    transition: none;
-  }
+.sc-theme-option:active svg {
+  transform: scale(0.86);
+}
+
+.sc-theme-option[aria-pressed="true"] svg {
+  transform: scale(1.05);
 }
 
 .sc-footer-meta-row {

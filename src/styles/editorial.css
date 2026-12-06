@@ -895,36 +895,29 @@ a.sc-month-tag:is(:hover, :focus-visible) {
   }
 }
 
-/* ---------- Motion (all behind prefers-reduced-motion) ---------- */
+/* ---------- Motion & calm page transitions ---------- */
+
+/* Gentle cross-document dissolve (zero spatial shift) keeps the masthead anchored and prevents blank flashes. */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 140ms;
+  animation-timing-function: ease-out;
+}
+
+.sc-site-header {
+  view-transition-name: sc-masthead;
+}
 
 @media (prefers-reduced-motion: no-preference) {
-  @view-transition {
-    navigation: auto;
-  }
-
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation-duration: 220ms;
-  }
-
-  .sc-site-header {
-    view-transition-name: sc-masthead;
-  }
-
   .sc-draw-link,
   .sc-draw-text {
     transition:
       background-size 260ms ease,
       color 140ms ease;
-  }
-
-  .sc-index-entry,
-  .sc-hero,
-  .sc-lead,
-  .sc-year,
-  .sc-subject-row {
-    animation: sc-fade-up 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-    animation-delay: calc(var(--sc-entry-index, 0) * 45ms);
   }
 
   .sc-search-overlay:not([hidden]) {
@@ -1134,7 +1127,7 @@ html.sc-theme-transitioning::view-transition-image-pair(root) {
 
 html.sc-theme-transitioning::view-transition-old(root),
 html.sc-theme-transitioning::view-transition-new(root) {
-  animation: none;
+  animation: none !important;
   mix-blend-mode: normal;
 }
 
@@ -1144,11 +1137,6 @@ html.sc-theme-transitioning::view-transition-old(root) {
 
 html.sc-theme-transitioning::view-transition-new(root) {
   z-index: 2;
-  animation: sc-theme-radial-reveal 580ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-html.sc-theme-transitioning.sc-theme-transition-fade::view-transition-new(root) {
-  animation: sc-search-fade-in 320ms ease both;
 }
 
 html.sc-theme-fading,
@@ -1171,15 +1159,5 @@ html.sc-theme-fading .sc-site-header {
   .sc-lead-plate:hover img,
   .sc-index-plate:hover img {
     transform: scale(1.028);
-  }
-}
-
-@keyframes sc-theme-radial-reveal {
-  from {
-    clip-path: circle(0px at var(--sc-theme-reveal-x, 50%) var(--sc-theme-reveal-y, 92%));
-  }
-
-  to {
-    clip-path: circle(var(--sc-theme-reveal-r, 150vmax) at var(--sc-theme-reveal-x, 50%) var(--sc-theme-reveal-y, 92%));
   }
 }
