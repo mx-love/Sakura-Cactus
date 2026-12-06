@@ -41,7 +41,7 @@ function issueNumber(index: number): string {
         </div>
         {cover ? (
           <a class="sc-index-plate" href={`/posts/${post.slug}`} tabindex="-1" aria-hidden="true" data-astro-prefetch>
-            <img src={cover} alt="" loading="lazy" decoding="async" />
+            <img src={cover} alt="" loading={index < 2 ? 'eager' : 'lazy'} decoding="async" />
           </a>
         ) : null}
       </article>

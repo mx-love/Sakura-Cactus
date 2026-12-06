@@ -51,7 +51,7 @@ const canonicalUrl = absoluteSiteUrl('/tags');
               {rows.map((tag, rowIndex) => (
                 <tr class="sc-subject-row" style={`--sc-entry-index:${Math.min(rowIndex, 9)}`}>
                   <th scope="row" class="sc-subject-name">
-                    <a href={`/tags/${tag.slug}`}><span class="sc-draw-text">{tag.name}</span></a>
+                    <a href={`/tags/${tag.slug}`} data-astro-prefetch><span class="sc-draw-text">{tag.name}</span></a>
                   </th>
                   <td class="sc-subject-count">{tag.postCount}<span class="sr-only"> 篇</span></td>
                   <td class="sc-subject-years">

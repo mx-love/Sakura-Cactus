@@ -897,37 +897,81 @@ a.sc-month-tag:is(:hover, :focus-visible) {
 
 /* ---------- Motion & calm page transitions ---------- */
 
-/* Gentle cross-document dissolve (zero spatial shift) keeps the masthead anchored and prevents blank flashes. */
+/* Cross-document navigation: keep the outgoing page solid beneath and dissolve
+   the incoming page cleanly over it (normal blend) so the viewport never flashes. */
 @view-transition {
   navigation: auto;
 }
 
-::view-transition-old(root),
+::view-transition-group(root) {
+  animation-duration: 0ms;
+}
+
+::view-transition-image-pair(root) {
+  isolation: auto;
+}
+
+::view-transition-old(root) {
+  animation: none;
+  opacity: 1;
+  z-index: 1;
+  mix-blend-mode: normal;
+}
+
 ::view-transition-new(root) {
-  animation-duration: 140ms;
-  animation-timing-function: ease-out;
+  animation: sc-page-dissolve 140ms ease-out both;
+  z-index: 2;
+  mix-blend-mode: normal;
 }
 
 .sc-site-header {
   view-transition-name: sc-masthead;
 }
 
+::view-transition-group(sc-masthead) {
+  animation-duration: 0ms;
+}
+
+::view-transition-old(sc-masthead):not(:only-child) {
+  animation: none;
+  opacity: 0;
+}
+
+::view-transition-new(sc-masthead):not(:only-child) {
+  animation: none;
+  opacity: 1;
+}
+
+::view-transition-old(sc-masthead):only-child {
+  animation: sc-page-fade-out 140ms ease-out both;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(sc-masthead):only-child {
+  animation: sc-page-dissolve 140ms ease-out both;
+  mix-blend-mode: normal;
+}
+
+.sc-draw-link,
+.sc-draw-text {
+  transition:
+    background-size 260ms ease,
+    color 140ms ease;
+}
+
+.sc-search-overlay:not([hidden]) {
+  animation: sc-search-fade-in 160ms ease both;
+}
+
+.sc-search-overlay:not([hidden]) .sc-search-box {
+  animation: sc-search-box-in 180ms ease both;
+}
+
+.sc-reading-progress-bar {
+  transition: transform 90ms linear;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .sc-draw-link,
-  .sc-draw-text {
-    transition:
-      background-size 260ms ease,
-      color 140ms ease;
-  }
-
-  .sc-search-overlay:not([hidden]) {
-    animation: sc-search-fade-in 160ms ease both;
-  }
-
-  .sc-search-overlay:not([hidden]) .sc-search-box {
-    animation: sc-search-box-in 180ms ease both;
-  }
-
   .sc-image-fade {
     opacity: 0;
     transition: opacity 220ms ease;
@@ -936,21 +980,25 @@ a.sc-month-tag:is(:hover, :focus-visible) {
   .sc-image-fade.sc-image-ready {
     opacity: 1;
   }
-
-  .sc-reading-progress-bar {
-    transition: transform 90ms linear;
-  }
 }
 
-@keyframes sc-fade-up {
+@keyframes sc-page-dissolve {
   from {
     opacity: 0;
-    transform: translateY(0.5rem);
   }
 
   to {
     opacity: 1;
-    transform: none;
+  }
+}
+
+@keyframes sc-page-fade-out {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
   }
 }
 
@@ -1114,8 +1162,10 @@ a.sc-month-tag:is(:hover, :focus-visible) {
     linear-gradient(135deg, color-mix(in srgb, var(--color-border) 38%, transparent) 0%, transparent 65%);
 }
 
-/* Keep the entire viewport (including the sticky header) in one unified wave during theme switches. */
-html.sc-theme-transitioning .sc-site-header {
+/* Keep the entire viewport (including sticky headers/toolbars) in one unified wave during theme switches. */
+html.sc-theme-transitioning .sc-site-header,
+html.sc-theme-transitioning .sc-admin-bar,
+html.sc-theme-transitioning .sc-writer-topbar {
   view-transition-name: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -1128,6 +1178,7 @@ html.sc-theme-transitioning::view-transition-image-pair(root) {
 html.sc-theme-transitioning::view-transition-old(root),
 html.sc-theme-transitioning::view-transition-new(root) {
   animation: none !important;
+  opacity: 1;
   mix-blend-mode: normal;
 }
 
@@ -1148,16 +1199,14 @@ html.sc-theme-fading .sc-site-header {
     border-color 280ms ease;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .sc-lead-plate img,
-  .sc-index-plate img {
-    transition:
-      opacity 220ms ease,
-      transform 460ms cubic-bezier(0.2, 0.7, 0.2, 1);
-  }
+.sc-lead-plate img,
+.sc-index-plate img {
+  transition:
+    opacity 220ms ease,
+    transform 460ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
 
-  .sc-lead-plate:hover img,
-  .sc-index-plate:hover img {
-    transform: scale(1.028);
-  }
+.sc-lead-plate:hover img,
+.sc-index-plate:hover img {
+  transform: scale(1.028);
 }

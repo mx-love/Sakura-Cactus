@@ -366,6 +366,9 @@
   background-position: 0 100%;
   background-repeat: no-repeat;
   background-size: 0 1px;
+  transition:
+    background-size 260ms ease,
+    color 140ms ease;
 }
 
 .sc-site-nav-link:is(:hover, :focus-visible) {
@@ -389,14 +392,6 @@
   border-bottom-color: var(--color-primary);
   color: var(--color-text);
   font-weight: 600;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .sc-site-nav-link {
-    transition:
-      background-size 260ms ease,
-      color 140ms ease;
-  }
 }
 
 .sc-site-actions {

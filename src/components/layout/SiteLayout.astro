@@ -176,6 +176,8 @@ const safePreconnectOrigins = [...new Set(preconnectOrigins)]
           return { x: window.innerWidth / 2, y: window.innerHeight - 40 };
         }
 
+        let activeTransitionId = 0;
+
         function applyPreferenceWithTransition(value, originEvent, control) {
           const nextTheme = resolveTheme(normalizePreference(value));
           const currentTheme = document.documentElement.dataset.theme;
@@ -199,6 +201,7 @@ const safePreconnectOrigins = [...new Set(preconnectOrigins)]
             Math.max(y, window.innerHeight - y)
           );
 
+          const transitionId = ++activeTransitionId;
           root.classList.add('sc-theme-transitioning');
 
           const transition = document.startViewTransition(() => {
@@ -207,6 +210,9 @@ const safePreconnectOrigins = [...new Set(preconnectOrigins)]
 
           transition.ready
             .then(() => {
+              if (transitionId !== activeTransitionId) {
+                return;
+              }
               root.animate(
                 {
                   clipPath: [
@@ -226,7 +232,9 @@ const safePreconnectOrigins = [...new Set(preconnectOrigins)]
           transition.finished
             .catch(() => undefined)
             .finally(() => {
-              root.classList.remove('sc-theme-transitioning');
+              if (transitionId === activeTransitionId) {
+                root.classList.remove('sc-theme-transitioning');
+              }
             });
         }
 
