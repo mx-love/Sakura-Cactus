@@ -234,3 +234,82 @@
     margin-left: auto;
   }
 }
+
+/* Article reading controls (focus mode + A-/A+ scale) & KaTeX math blocks */
+.sc-reading-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.sc-reading-control-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  padding: 0.22rem 0.45rem;
+  color: var(--color-subtle);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  line-height: 1.3;
+  cursor: pointer;
+  transition:
+    color 140ms ease,
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.sc-reading-control-btn:hover:not(:disabled) {
+  border-color: var(--color-rule);
+  color: var(--color-primary);
+}
+
+.sc-reading-control-btn[aria-pressed="true"] {
+  border-color: var(--color-primary-muted);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.sc-reading-control-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.sc-reading-control-sep {
+  color: var(--color-rule-strong);
+  opacity: 0.4;
+  font-size: 0.7rem;
+}
+
+:root[data-reading-scale="compact"] .sc-article-prose {
+  font-size: 0.94rem;
+  line-height: 1.85;
+}
+
+:root[data-reading-scale="large"] .sc-article-prose {
+  font-size: 1.12rem;
+  line-height: 2;
+}
+
+html.sc-reading-focus .sc-site-header,
+html.sc-reading-focus .sc-issue-strip,
+html.sc-reading-focus .sc-article-toc,
+html.sc-reading-focus .sc-article-back,
+html.sc-reading-focus .sc-mobile-toc-trigger,
+html.sc-reading-focus .sc-site-footer {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease;
+}
+
+html.sc-reading-focus .sc-article-paper {
+  max-width: min(100%, 48rem);
+  margin-inline: auto;
+}
+
+.sc-prose .katex-display,
+.prose-content .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 0.4rem;
+  margin-block: 1.25rem;
+}

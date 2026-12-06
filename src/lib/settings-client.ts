@@ -59,6 +59,7 @@ export function bindSettingsPage(): void {
             friendHealthEnabled: checkedValue('friend-health-enabled'),
             commentEnabled: checkedValue('comment-enabled'),
             viewCountEnabled: checkedValue('view-count-enabled'),
+            atmosphereEnabled: checkedValue('atmosphere-enabled'),
             faviconUrl: fieldValue('favicon-url')
           })
         });

@@ -992,8 +992,120 @@ a.sc-month-tag:is(:hover, :focus-visible) {
   pointer-events: none;
 }
 
-.sc-atmosphere-button[aria-pressed="true"] {
-  color: var(--color-primary);
+/* ---------- Deterministic mathematical motifs (home specimen, article prelude & coda) ---------- */
+
+.sc-home-motif-band {
+  border-bottom: 1px solid var(--color-rule);
+  padding-block: clamp(1rem, 2.2vw, 1.5rem);
+}
+
+.sc-math-motif {
+  margin: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.sc-math-motif-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.sc-math-motif-article-coda .sc-math-motif-svg {
+  width: min(100%, 21rem);
+  margin-inline: auto;
+}
+
+.sc-math-axis {
+  stroke: var(--color-rule);
+  stroke-width: 0.75;
+}
+
+.sc-math-tick {
+  stroke: var(--color-subtle);
+  stroke-width: 0.85;
+  opacity: 0.55;
+}
+
+.sc-math-curve {
+  stroke: var(--color-text);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: opacity 280ms ease;
+}
+
+.sc-math-curve-accent {
+  stroke: var(--color-primary);
+}
+
+.sc-math-dot {
+  fill: var(--color-subtle);
+  opacity: 0.65;
+}
+
+.sc-math-dot-accent {
+  fill: var(--color-primary);
+  opacity: 0.92;
+}
+
+.sc-math-motif-caption {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.4rem 1rem;
+  color: var(--color-subtle);
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.14em;
+  line-height: 1.5;
+}
+
+.sc-math-motif-formula {
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.82;
+  letter-spacing: 0.04em;
+}
+
+.sc-math-motif-sig {
+  text-align: right;
+  opacity: 0.72;
+}
+
+.sc-math-motif-article-coda .sc-math-motif-caption {
+  grid-template-columns: 1fr;
+  justify-items: center;
+  gap: 0.15rem;
+  text-align: center;
+}
+
+.sc-math-motif-article-coda .sc-math-motif-sig {
+  display: none;
+}
+
+.sc-article-prelude {
+  margin-top: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.sc-article-coda {
+  margin-top: 3rem;
+  margin-bottom: 2.25rem;
+}
+
+@media (max-width: 640px) {
+  .sc-math-motif-caption {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .sc-math-motif-formula {
+    grid-column: 1 / -1;
+    order: 3;
+    text-align: left;
+  }
 }
 
 .sc-lead-plate,

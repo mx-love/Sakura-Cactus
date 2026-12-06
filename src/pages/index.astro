@@ -1,6 +1,8 @@
 ---
 import SiteLayout from '@/components/layout/SiteLayout.astro';
+import MathMotif from '@/components/editorial/MathMotif.astro';
 import { getPublicMonthlyPostDates, getPublicMonthlyPostStats, getPublicPosts } from '@/features/posts/post.service';
+import { generateHomeMotif } from '@/lib/math-motifs';
 import { ROBOTS_INDEX_FOLLOW, absoluteSiteUrl } from '@/lib/seo';
 import { env } from 'cloudflare:workers';
 import { getSiteCalendar, getSiteDateParts, getSiteMonthRange } from '@/lib/site-time';
@@ -84,6 +86,7 @@ const monthNames = [
 ];
 const issueNumber = String(calendarMonth + 1).padStart(2, '0');
 const issueLabel = `${calendarYear} · ${monthNames[calendarMonth]} / ISSUE ${issueNumber}`;
+const homeMotif = generateHomeMotif(`${calendarYear}-${issueNumber}`);
 const formattedPostCount = String(monthlyStats.postCount).padStart(2, '0');
 const formattedWordCount = new Intl.NumberFormat('zh-CN').format(monthlyStats.wordCount);
 const { daysInMonth, monthStartDay, dayOfYear, isoWeek } = calendar;
@@ -173,6 +176,10 @@ function getExternalOrigin(value: string | null | undefined): string | null {
           </div>
         </aside>
       </header>
+
+      <div class="sc-home-motif-band">
+        <MathMotif motif={homeMotif} variant="home" />
+      </div>
 
       <section class="sc-home-articles" aria-labelledby="home-latest-heading">
         <div class="sc-section-heading">

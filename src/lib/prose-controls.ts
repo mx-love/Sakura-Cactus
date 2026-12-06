@@ -1,5 +1,6 @@
 import { getCodeLanguageLabel } from './code-language';
 import { highlightCodeBlock } from './code-highlight';
+import { renderMathInProse } from './math-render';
 
 async function copyText(value: string): Promise<void> {
   if (navigator.clipboard?.writeText) {
@@ -165,6 +166,8 @@ export function bindCodeCopyControls(root: (ParentNode & EventTarget) = document
     // Language names are presentation text, never HTML or a sanitizer exception.
     label.textContent = language;
   }
+
+  void renderMathInProse(root);
 
   if (boundCodeCopyRoots.has(root)) {
     return;

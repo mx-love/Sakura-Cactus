@@ -22,6 +22,7 @@ const DEFAULT_SETTINGS: SiteSettings = {
   commentProvider: 'off',
   commentConfig: {},
   viewCountEnabled: false,
+  atmosphereEnabled: false,
   faviconUrl: '',
   maintenanceLastRunAt: ''
 };
@@ -91,6 +92,7 @@ export async function getSiteSettings(): Promise<SiteSettings> {
       : DEFAULT_SETTINGS.commentProvider,
     commentConfig: parseJsonObject(values.comment_config),
     viewCountEnabled: parseBoolean(values.view_count_enabled),
+    atmosphereEnabled: parseBoolean(values.atmosphere_enabled),
     faviconUrl: values.favicon_url ?? DEFAULT_SETTINGS.faviconUrl,
     maintenanceLastRunAt: values.maintenance_last_run_at ?? DEFAULT_SETTINGS.maintenanceLastRunAt
   };
@@ -126,6 +128,10 @@ export async function updateSiteSettings(input: SiteSettingsInput): Promise<Site
 
   if (typeof input.viewCountEnabled === 'boolean') {
     writes.push(['view_count_enabled', String(input.viewCountEnabled)]);
+  }
+
+  if (typeof input.atmosphereEnabled === 'boolean') {
+    writes.push(['atmosphere_enabled', String(input.atmosphereEnabled)]);
   }
 
   if (typeof input.faviconUrl === 'string') {

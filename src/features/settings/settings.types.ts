@@ -11,6 +11,7 @@ export interface SiteSettings {
   commentProvider: CommentProvider;
   commentConfig: Record<string, string>;
   viewCountEnabled: boolean;
+  atmosphereEnabled: boolean;
   faviconUrl: string;
   maintenanceLastRunAt: string;
 }
@@ -22,5 +23,6 @@ export interface SiteSettingsInput {
   commentProvider?: CommentProvider;
   commentConfig?: Record<string, unknown>;
   viewCountEnabled?: boolean;
+  atmosphereEnabled?: boolean;
   faviconUrl?: string;
 }

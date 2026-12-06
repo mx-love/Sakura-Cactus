@@ -1,0 +1,56 @@
+---
+import type { MathMotifSpec } from '@/lib/math-motifs';
+
+interface Props {
+  motif: MathMotifSpec;
+  variant?: 'article-prelude' | 'article-coda' | 'home';
+}
+
+const { motif, variant = motif.kind === 'coda' ? 'article-coda' : 'article-prelude' } = Astro.props;
+---
+
+<figure class:list={['sc-math-motif', `sc-math-motif-${variant}`]} aria-hidden="true">
+  <svg class="sc-math-motif-svg" viewBox={motif.viewBox} fill="none" role="presentation">
+    <line
+      class="sc-math-axis"
+      x1={motif.axisStart}
+      y1={motif.axisY}
+      x2={motif.axisEnd}
+      y2={motif.axisY}
+    />
+    <line
+      class="sc-math-tick"
+      x1={motif.axisStart}
+      y1={motif.axisY - 4}
+      x2={motif.axisStart}
+      y2={motif.axisY + 4}
+    />
+    <line
+      class="sc-math-tick"
+      x1={motif.axisEnd}
+      y1={motif.axisY - 4}
+      x2={motif.axisEnd}
+      y2={motif.axisY + 4}
+    />
+    {motif.curves.map((curve) => (
+      <path
+        class:list={['sc-math-curve', curve.accent && 'sc-math-curve-accent']}
+        d={curve.d}
+        style={`opacity:${curve.opacity.toFixed(2)};stroke-width:${curve.width}`}
+      />
+    ))}
+    {motif.dots.map((dot) => (
+      <circle
+        class:list={['sc-math-dot', dot.accent && 'sc-math-dot-accent']}
+        cx={dot.cx.toFixed(1)}
+        cy={dot.cy.toFixed(1)}
+        r={dot.r}
+      />
+    ))}
+  </svg>
+  <figcaption class="sc-math-motif-caption">
+    <span class="sc-math-motif-label">{motif.label}</span>
+    <span class="sc-math-motif-formula">{motif.formula}</span>
+    <span class="sc-math-motif-sig">{motif.signature}</span>
+  </figcaption>
+</figure>

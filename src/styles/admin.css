@@ -776,3 +776,41 @@
 .sc-writer-compress-option input {
   accent-color: var(--color-primary);
 }
+
+.sc-writer-zen-toggle {
+  border: 1px solid var(--color-rule);
+  background: transparent;
+  padding: 0.22rem 0.55rem;
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition:
+    color 140ms ease,
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.sc-writer-zen-toggle:hover,
+.sc-writer-zen-toggle.is-active {
+  border-color: var(--color-primary-muted);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.sc-writer-grid-zen {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+.sc-writer-grid-zen .sc-writer-main {
+  max-width: min(100%, 62rem);
+  width: 100%;
+  margin-inline: auto;
+  padding-right: 0 !important;
+  border-right: 0 !important;
+}
+
+.sc-writer-grid-zen .sc-writer-side {
+  display: none;
+}

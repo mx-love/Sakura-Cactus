@@ -1,4 +1,3 @@
-const STORAGE_KEY = 'sc-atmosphere';
 const CANVAS_ID = 'sc-atmosphere-canvas';
 
 interface Petal {
@@ -15,25 +14,6 @@ interface Petal {
   opacity: number;
 }
 
-function readStoredPreference(): boolean | null {
-  try {
-    const value = window.localStorage.getItem(STORAGE_KEY);
-    if (value === 'on') return true;
-    if (value === 'off') return false;
-  } catch {
-    return null;
-  }
-  return null;
-}
-
-function writeStoredPreference(enabled: boolean): void {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, enabled ? 'on' : 'off');
-  } catch {
-    // Ignore storage failures in restricted browsing contexts.
-  }
-}
-
 function createPetal(width: number, height: number, scatterY: boolean): Petal {
   return {
     x: Math.random() * width,
@@ -45,8 +25,8 @@ function createPetal(width: number, height: number, scatterY: boolean): Petal {
     swayFreq: 0.008 + Math.random() * 0.01,
     phase: Math.random() * Math.PI * 2,
     rotation: Math.random() * Math.PI * 2,
-    rotationSpeed: (-0.012 + Math.random() * 0.024),
-    opacity: 0.24 + Math.random() * 0.28
+    rotationSpeed: -0.012 + Math.random() * 0.024,
+    opacity: 0.22 + Math.random() * 0.26
   };
 }
 
@@ -58,13 +38,11 @@ function drawPetal(ctx: CanvasRenderingContext2D, petal: Petal, dark: boolean): 
 
   const s = petal.size;
   if (dark) {
-    // Subtle sage/eucalyptus leaf mote for dark "夜间纸页" theme.
     ctx.fillStyle = '#8fbe98';
     ctx.beginPath();
     ctx.ellipse(0, 0, s * 0.65, s * 0.34, 0, 0, Math.PI * 2);
     ctx.fill();
   } else {
-    // Soft notched sakura petal for light "白昼纸页" theme.
     ctx.fillStyle = '#d96f91';
     ctx.beginPath();
     ctx.moveTo(0, -s * 0.55);
@@ -83,22 +61,12 @@ export function bindSakuraAtmosphere(): void {
   initialized = true;
 
   const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let enabled = readStoredPreference() ?? !reducedMotionQuery.matches;
   let canvas: HTMLCanvasElement | null = null;
   let ctx: CanvasRenderingContext2D | null = null;
   let petals: Petal[] = [];
   let frameId = 0;
   let width = 0;
   let height = 0;
-
-  function syncToggleButtons(): void {
-    document.querySelectorAll<HTMLButtonElement>('[data-atmosphere-toggle]').forEach((button) => {
-      button.setAttribute('aria-pressed', String(enabled));
-      const label = enabled ? '关闭落樱氛围' : '开启落樱氛围';
-      button.setAttribute('aria-label', label);
-      button.setAttribute('title', label);
-    });
-  }
 
   function resize(): void {
     if (!canvas || !ctx) return;
@@ -128,7 +96,7 @@ export function bindSakuraAtmosphere(): void {
   }
 
   function step(): void {
-    if (!enabled || document.hidden || !ctx) {
+    if (reducedMotionQuery.matches || document.hidden || !ctx) {
       frameId = 0;
       return;
     }
@@ -154,80 +122,51 @@ export function bindSakuraAtmosphere(): void {
     frameId = window.requestAnimationFrame(step);
   }
 
-  function ensureCanvas(): void {
+  function start(): void {
+    if (reducedMotionQuery.matches) {
+      stopLoop();
+      canvas?.remove();
+      canvas = null;
+      ctx = null;
+      petals = [];
+      return;
+    }
+
     if (!canvas) {
       const existing = document.getElementById(CANVAS_ID);
-      if (existing instanceof HTMLCanvasElement) {
-        canvas = existing;
-      } else {
-        canvas = document.createElement('canvas');
-        canvas.id = CANVAS_ID;
-        canvas.className = 'sc-atmosphere-canvas';
-        canvas.setAttribute('aria-hidden', 'true');
+      canvas = existing instanceof HTMLCanvasElement ? existing : document.createElement('canvas');
+      canvas.id = CANVAS_ID;
+      canvas.className = 'sc-atmosphere-canvas';
+      canvas.setAttribute('aria-hidden', 'true');
+      if (!canvas.isConnected) {
         document.body.append(canvas);
       }
       ctx = canvas.getContext('2d');
       resize();
     }
-  }
 
-  function removeCanvas(): void {
-    stopLoop();
-    if (canvas) {
-      canvas.remove();
-      canvas = null;
-      ctx = null;
-      petals = [];
-    }
-  }
-
-  function syncRunningState(): void {
-    syncToggleButtons();
-    if (!enabled) {
-      removeCanvas();
-      return;
-    }
-
-    ensureCanvas();
     if (!document.hidden && !frameId) {
       frameId = window.requestAnimationFrame(step);
     }
   }
 
-  document.addEventListener('click', (event) => {
-    const target = event.target instanceof Element ? event.target.closest('[data-atmosphere-toggle]') : null;
-    if (!(target instanceof HTMLButtonElement)) return;
-
-    enabled = !enabled;
-    writeStoredPreference(enabled);
-    syncRunningState();
-  });
-
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       stopLoop();
-    } else if (enabled && !frameId) {
-      ensureCanvas();
-      frameId = window.requestAnimationFrame(step);
+    } else if (!reducedMotionQuery.matches) {
+      start();
     }
   });
 
   window.addEventListener('resize', () => {
-    if (enabled && canvas) {
-      resize();
-    }
+    if (canvas) resize();
   }, { passive: true });
 
-  reducedMotionQuery.addEventListener('change', () => {
-    if (readStoredPreference() === null) {
-      enabled = !reducedMotionQuery.matches;
-      syncRunningState();
-    }
-  });
+  reducedMotionQuery.addEventListener('change', start);
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', syncRunningState, { once: true });
+    document.addEventListener('DOMContentLoaded', start, { once: true });
   } else {
-    syncRunningState();
+    start();
   }
 }

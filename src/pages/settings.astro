@@ -82,6 +82,17 @@ const settingsJson = JSON.stringify(settings).replaceAll('<', '\\u003c');
 
             <article class="sc-settings-compact-row">
               <div>
+                <h3>落樱氛围特效</h3>
+                <p>开启后全站飘落轻柔花瓣（白天樱粉、夜间雾绿），自动尊重系统减弱动效设置。</p>
+              </div>
+              <label class="sc-switch">
+                <input id="atmosphere-enabled" type="checkbox" checked={settings.atmosphereEnabled} />
+                <span></span>
+              </label>
+            </article>
+
+            <article class="sc-settings-compact-row">
+              <div>
                 <h3>网站图标</h3>
                 <p>使用外部 favicon URL，不上传图片。</p>
               </div>

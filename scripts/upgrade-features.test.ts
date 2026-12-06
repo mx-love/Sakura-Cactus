@@ -11,6 +11,8 @@ import {
   shouldSkipCompression
 } from '../src/lib/image-compress.ts';
 import { normalizeSingleTagName, TagValidationError } from '../src/features/tags/tag.service.ts';
+import { generateArticleCoda, generateArticlePrelude, generateHomeMotif } from '../src/lib/math-motifs.ts';
+import { containsMathExpression } from '../src/lib/math-render.ts';
 
 test('lightweight code highlighter tokenizes common languages without altering source text', () => {
   assert.equal(resolveHighlightFamily(['language-ts']), 'js');
@@ -105,4 +107,38 @@ test('no legacy @ts-nocheck directives remain under src/', () => {
 
   walk(srcRoot.pathname.replace(/^\/([A-Za-z]:)/, '$1'));
   assert.deepEqual(violations, [], `Found unexpected @ts-nocheck files: ${violations.join(', ')}`);
+});
+
+test('deterministic math motifs produce clean finite SVG curves and stable output per slug', () => {
+  const a1 = generateArticlePrelude('sakura-math-essay');
+  const a2 = generateArticlePrelude('sakura-math-essay');
+  assert.deepEqual(a1, a2, 'same slug must always generate the exact same prelude motif');
+  assert.ok(a1.curves.length >= 1);
+  for (const curve of a1.curves) {
+    assert.ok(curve.d.startsWith('M') && !curve.d.includes('NaN') && !curve.d.includes('Infinity'));
+  }
+
+  const coda = generateArticleCoda('sakura-math-essay');
+  assert.equal(coda.kind, 'coda');
+  assert.ok(coda.curves.length >= 1);
+  assert.ok(!coda.curves[0].d.includes('NaN'));
+
+  const home = generateHomeMotif('2026-12');
+  assert.ok(home.label.includes('2026-12'));
+  assert.ok(home.curves.length >= 5);
+});
+
+test('LaTeX math detector catches inline/display math and ignores plain prose or currency', () => {
+  assert.equal(containsMathExpression('质能方程 $E = mc^2$ 很简洁'), true);
+  assert.equal(containsMathExpression('$$\n\\int_0^1 x^2 dx = \\frac{1}{3}\n$$'), true);
+  assert.equal(containsMathExpression('行内公式 \\(a^2 + b^2 = c^2\\)'), true);
+  assert.equal(containsMathExpression('普通中文段落，没有数学公式。'), false);
+  assert.equal(containsMathExpression('这件商品售价 $100 元。'), false);
+});
+
+test('atmosphere toggle lives in /settings rather than the public header', () => {
+  const header = readFileSync(new URL('../src/components/layout/SiteHeader.astro', import.meta.url), 'utf8');
+  const settings = readFileSync(new URL('../src/pages/settings.astro', import.meta.url), 'utf8');
+  assert.doesNotMatch(header, /data-atmosphere-toggle/);
+  assert.match(settings, /id="atmosphere-enabled"/);
 });

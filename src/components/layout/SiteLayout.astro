@@ -358,5 +358,12 @@ const safePreconnectOrigins = [...new Set(preconnectOrigins)]
         observer.observe(document.body, { childList: true, subtree: true });
       })();
     </script>
+    {siteSettings.atmosphereEnabled ? (
+      <script>
+        import { bindSakuraAtmosphere } from '@/lib/sakura-petals';
+
+        bindSakuraAtmosphere();
+      </script>
+    ) : null}
   </body>
 </html>

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { AssetRow } from '@/features/assets/asset.types';
-import { extractAssetTokens, renderMarkdown } from '@/features/posts/post.renderer';
 import type { PostRow } from '@/features/posts/post.types';
 import { compressImageForUpload, formatCompressionSummary, type ImageCompressionResult } from '@/lib/image-compress';
 import { bindCodeCopyControls } from '@/lib/prose-controls';
@@ -19,6 +18,26 @@ import {
 
 const AUTOSAVE_DEBOUNCE_MS = 5_000;
 const AUTOSAVE_CHECKPOINT_MS = 90_000;
+const PREVIEW_DEBOUNCE_MS = 160;
+const ASSET_TOKEN_EXTRACT_PATTERN = /(?:asset:|\/i\/)([A-Za-z0-9_-]{24,64})/g;
+
+type RenderMarkdownFn = (markdown: string) => string;
+let cachedRendererPromise: Promise<RenderMarkdownFn> | null = null;
+
+function loadMarkdownRenderer(): Promise<RenderMarkdownFn> {
+  if (!cachedRendererPromise) {
+    cachedRendererPromise = import('@/features/posts/post.renderer').then((mod) => mod.renderMarkdown);
+  }
+  return cachedRendererPromise;
+}
+
+function extractClientAssetTokens(markdown: string): string[] {
+  const tokens = new Set<string>();
+  for (const match of markdown.matchAll(ASSET_TOKEN_EXTRACT_PATTERN)) {
+    if (match[1]) tokens.add(match[1]);
+  }
+  return [...tokens];
+}
 
 interface ApiErrorResponse {
   ok: false;
@@ -172,10 +191,13 @@ export function PostEditor({ post, aboutMode = false }: PostEditorProps) {
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [compressUploads, setCompressUploads] = useState(true);
   const [editorMode, setEditorMode] = useState<'edit' | 'preview' | 'split'>('edit');
+  const [zenMode, setZenMode] = useState(false);
   const [showPreviewTop, setShowPreviewTop] = useState(false);
   const [temporaryPaper, setTemporaryPaper] = useState<WriterAutosaveSnapshot | null>(null);
   const [pendingLocalRevision, setPendingLocalRevision] = useState<WriterAutosaveSnapshot | null>(null);
   const [isEditorReady, setIsEditorReady] = useState(false);
+  const [previewHtml, setPreviewHtml] = useState('');
+  const [isRenderingPreview, setIsRenderingPreview] = useState(false);
   const [autosaveState, setAutosaveState] = useState<'idle' | 'dirty' | 'saving' | 'saved' | 'error'>('idle');
   const [autosaveSavedAt, setAutosaveSavedAt] = useState<number | null>(null);
   const [autosaveRecoveryNotice, setAutosaveRecoveryNotice] = useState<string | null>(null);
@@ -183,7 +205,6 @@ export function PostEditor({ post, aboutMode = false }: PostEditorProps) {
   const isRecoveryPending = Boolean(temporaryPaper || pendingLocalRevision);
   const currentSnapshot = useMemo(() => createSnapshot(form), [form]);
   const isDirty = useMemo(() => !snapshotsEqual(savedSnapshot, currentSnapshot), [savedSnapshot, currentSnapshot]);
-  const previewHtml = useMemo(() => renderMarkdown(form.contentMarkdown), [form.contentMarkdown]);
   // Keep the prop identity stable during autosave/status renders. React otherwise
   // rewrites innerHTML and removes the client-enhanced code toolbar labels.
   const previewMarkup = useMemo(() => ({ __html: previewHtml }), [previewHtml]);
@@ -216,6 +237,45 @@ export function PostEditor({ post, aboutMode = false }: PostEditorProps) {
   useEffect(() => {
     setIsEditorReady(true);
   }, []);
+
+  // Lazy-load the unified Markdown pipeline only when Preview or Split mode is opened,
+  // and debounce updates so typing in pure Edit mode has zero AST overhead.
+  useEffect(() => {
+    if (editorMode === 'edit') {
+      return;
+    }
+
+    let cancelled = false;
+    setIsRenderingPreview(true);
+    const delay = editorMode === 'split' ? PREVIEW_DEBOUNCE_MS : 0;
+    const timer = window.setTimeout(() => {
+      void loadMarkdownRenderer()
+        .then((renderFn) => {
+          if (cancelled) return;
+          setPreviewHtml(renderFn(form.contentMarkdown));
+          setIsRenderingPreview(false);
+        })
+        .catch(() => {
+          if (!cancelled) setIsRenderingPreview(false);
+        });
+    }, delay);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [editorMode, form.contentMarkdown]);
+
+  useEffect(() => {
+    if (!zenMode) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setZenMode(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [zenMode]);
 
   useEffect(() => {
     const guard = createEditorLeaveGuard(window);
@@ -631,7 +691,99 @@ export function PostEditor({ post, aboutMode = false }: PostEditorProps) {
     });
   }
 
+  function handleEditorScroll() {
+    if (editorMode !== 'split') return;
+    const textarea = textareaRef.current;
+    const preview = splitPreviewRef.current;
+    if (!textarea || !preview) return;
+    const maxEditorScroll = textarea.scrollHeight - textarea.clientHeight;
+    const maxPreviewScroll = preview.scrollHeight - preview.clientHeight;
+    if (maxEditorScroll <= 0 || maxPreviewScroll <= 0) return;
+    const ratio = textarea.scrollTop / maxEditorScroll;
+    preview.scrollTop = Math.round(ratio * maxPreviewScroll);
+  }
+
   function handleEditorKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
+    const textarea = textareaRef.current;
+
+    if (event.key === 'Tab' && textarea) {
+      event.preventDefault();
+      const current = syncContentFromTextarea();
+      const start = textarea.selectionStart;
+      const end = textarea.selectionEnd;
+
+      if (start === end && !event.shiftKey) {
+        const next = `${current.slice(0, start)}  ${current.slice(end)}`;
+        updateField('contentMarkdown', next);
+        window.requestAnimationFrame(() => {
+          textarea.focus();
+          textarea.setSelectionRange(start + 2, start + 2);
+        });
+        return;
+      }
+
+      const lineStart = current.lastIndexOf('\n', start - 1) + 1;
+      const selectedBlock = current.slice(lineStart, end);
+      const lines = selectedBlock.split('\n');
+      let deltaFirst = 0;
+      let deltaTotal = 0;
+      const transformed = lines.map((line, index) => {
+        if (event.shiftKey) {
+          const removed = line.startsWith('  ') ? 2 : line.startsWith('\t') || line.startsWith(' ') ? 1 : 0;
+          if (index === 0) deltaFirst = -removed;
+          deltaTotal -= removed;
+          return line.slice(removed);
+        }
+        if (index === 0) deltaFirst = 2;
+        deltaTotal += 2;
+        return `  ${line}`;
+      });
+      const next = `${current.slice(0, lineStart)}${transformed.join('\n')}${current.slice(end)}`;
+      updateField('contentMarkdown', next);
+      window.requestAnimationFrame(() => {
+        textarea.focus();
+        textarea.setSelectionRange(Math.max(lineStart, start + deltaFirst), Math.max(lineStart, end + deltaTotal));
+      });
+      return;
+    }
+
+    if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && textarea) {
+      const current = syncContentFromTextarea();
+      const start = textarea.selectionStart;
+      const end = textarea.selectionEnd;
+      if (start === end) {
+        const lineStart = current.lastIndexOf('\n', start - 1) + 1;
+        const currentLine = current.slice(lineStart, start);
+        const listMatch = currentLine.match(/^(\s*(?:[-*+]\s+\[[ xX]\]\s+|[-*+]\s+|(\d+)\.\s+|>\s+))(.*)$/);
+        if (listMatch) {
+          event.preventDefault();
+          const [, prefix, orderedNum, content] = listMatch;
+          if (!content.trim()) {
+            // Empty list/quote item: exit the list cleanly.
+            const next = `${current.slice(0, lineStart)}${current.slice(end)}`;
+            updateField('contentMarkdown', next);
+            window.requestAnimationFrame(() => {
+              textarea.focus();
+              textarea.setSelectionRange(lineStart, lineStart);
+            });
+            return;
+          }
+          const nextPrefix = orderedNum
+            ? prefix.replace(`${orderedNum}.`, `${Number(orderedNum) + 1}.`)
+            : prefix.replace(/\[[xX]\]/, '[ ]');
+          const insertion = `\n${nextPrefix}`;
+          const next = `${current.slice(0, start)}${insertion}${current.slice(end)}`;
+          updateField('contentMarkdown', next);
+          window.requestAnimationFrame(() => {
+            textarea.focus();
+            const cursor = start + insertion.length;
+            textarea.setSelectionRange(cursor, cursor);
+          });
+          return;
+        }
+      }
+    }
+
     if (!(event.ctrlKey || event.metaKey) || event.altKey) {
       return;
     }
@@ -762,7 +914,7 @@ export function PostEditor({ post, aboutMode = false }: PostEditorProps) {
   }
 
   function markSavedAssetTokens(markdown: string) {
-    for (const token of extractAssetTokens(markdown)) {
+    for (const token of extractClientAssetTokens(markdown)) {
       sessionUploadedTokensRef.current.delete(token);
     }
   }
@@ -1135,7 +1287,7 @@ export function PostEditor({ post, aboutMode = false }: PostEditorProps) {
         </p>
       ) : null}
 
-      <div className="sc-writer-grid">
+      <div className={`sc-writer-grid ${zenMode ? 'sc-writer-grid-zen' : ''}`}>
       <div className="sc-writer-main">
         <div className="sc-writer-canvas">
           <div className="sc-writer-tabs">
@@ -1171,7 +1323,16 @@ export function PostEditor({ post, aboutMode = false }: PostEditorProps) {
                   </span>
                 ) : null;
               })()}
-              {!isEditorReady ? <span className="sc-badge">编辑器准备中</span> : null}
+              {isRenderingPreview ? <span className="sc-writer-stats">渲染预览…</span> : null}
+              <button
+                className={`sc-writer-zen-toggle ${zenMode ? 'is-active' : ''}`}
+                type="button"
+                aria-pressed={zenMode}
+                title={zenMode ? '退出专注写作 (Esc)' : '专注写作（隐藏右侧设置栏）'}
+                onClick={() => setZenMode((prev) => !prev)}
+              >
+                {zenMode ? '显示设置栏' : '专注写作'}
+              </button>
               {isEditorReady && isUploadingImage ? <span className="sc-badge">上传中</span> : null}
             </div>
           </div>
@@ -1184,6 +1345,8 @@ export function PostEditor({ post, aboutMode = false }: PostEditorProps) {
               <button type="button" title="斜体 (Ctrl+I)" disabled={!isEditorReady || isRecoveryPending} onClick={() => wrapSelection('*', '*', '斜体文字')}><em>I</em></button>
               <button type="button" title="行内代码" disabled={!isEditorReady || isRecoveryPending} onClick={() => wrapSelection('`', '`', 'code')}>&lt;/&gt;</button>
               <button type="button" title="代码块" disabled={!isEditorReady || isRecoveryPending} onClick={() => insertMarkdown('```ts\n// 在此输入代码\n```')}>代码块</button>
+              <button type="button" title="行内数学公式" disabled={!isEditorReady || isRecoveryPending} onClick={() => wrapSelection('$', '$', 'E = mc^2')}>$公式$</button>
+              <button type="button" title="块级数学公式" disabled={!isEditorReady || isRecoveryPending} onClick={() => insertMarkdown('$$\n\\int_0^\\infty e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}\n$$')}>$$块公式$$</button>
               <button type="button" title="引用" disabled={!isEditorReady || isRecoveryPending} onClick={() => wrapSelection('> ', '', '引用内容')}>引用</button>
               <button type="button" title="提示块" disabled={!isEditorReady || isRecoveryPending} onClick={() => insertMarkdown('> [!TIP]\n> 在这里写一段提示或补充说明。')}>提示块</button>
               <button type="button" title="链接 (Ctrl+K)" disabled={!isEditorReady || isRecoveryPending} onClick={() => wrapSelection('[', '](https://)', '链接文字')}>链接</button>
@@ -1212,11 +1375,12 @@ export function PostEditor({ post, aboutMode = false }: PostEditorProps) {
               <textarea
                 ref={textareaRef}
                 className="sc-writer-textarea"
-                placeholder="在此使用 Markdown 写作，支持粘贴或拖拽图片自动上传（Ctrl+B 加粗，Ctrl+K 链接，Ctrl+S 立即暂存）。"
+                placeholder="在此使用 Markdown 写作：支持 $LaTeX$ 公式、Tab 缩进、回车续写列表、粘贴/拖拽上传图片（Ctrl+S 暂存）。"
                 value={form.contentMarkdown}
-                disabled={!isEditorReady || isRecoveryPending}
+                disabled={isRecoveryPending}
                 onInput={(event) => updateField('contentMarkdown', event.currentTarget.value)}
                 onKeyDown={handleEditorKeyDown}
+                onScroll={handleEditorScroll}
                 onDragOver={(event) => event.preventDefault()}
                 onDrop={handleDrop}
               onPaste={handlePaste}
@@ -1237,12 +1401,13 @@ export function PostEditor({ post, aboutMode = false }: PostEditorProps) {
         <div className="sc-writer-card">
           <h2 className="sc-writer-card-title">Settings<span>文章设置</span></h2>
           <div className="sc-writer-fields">
-            <label className="sc-writer-field sc-writer-field-plain">
+            <label className="sc-writer-field">
+              <span>标题</span>
               <input
                 ref={titleInputRef}
                 aria-label="Post title"
                 className="sc-input sc-writer-control"
-                placeholder="标题"
+                placeholder="输入文章标题"
                 value={form.title}
                 disabled={isRecoveryPending}
                 onChange={(event) => updateField('title', event.target.value)}
@@ -1250,28 +1415,43 @@ export function PostEditor({ post, aboutMode = false }: PostEditorProps) {
               />
             </label>
 
-            <label className="sc-writer-field sc-writer-field-plain">
+            <label className="sc-writer-field">
+              <span>简介（用于列表摘要与 SEO）</span>
               <input
                 ref={excerptInputRef}
                 aria-label="Post excerpt"
                 className="sc-input sc-writer-control"
-                placeholder="简介"
+                placeholder="一句话概括文章内容（选填）"
                 value={form.excerpt}
                 disabled={isRecoveryPending}
                 onChange={(event) => updateField('excerpt', event.target.value)}
               />
             </label>
 
-            <label className="sc-writer-field sc-writer-field-plain">
+            <label className="sc-writer-field">
+              <span>标签（逗号或空格分隔）</span>
               <input
                 ref={tagInputRef}
                 className="sc-input sc-writer-control"
-                placeholder="标签"
+                placeholder="例如：随笔, 技术, 读书"
                 value={form.tagInput}
                 disabled={isRecoveryPending}
                 onChange={(event) => updateField('tagInput', event.target.value)}
               />
             </label>
+
+            {!aboutMode ? (
+              <label className="sc-writer-field">
+                <span>发布时间</span>
+                <input
+                  type="datetime-local"
+                  className="sc-input sc-writer-control"
+                  value={form.publishedAt}
+                  disabled={isRecoveryPending}
+                  onChange={(event) => updateField('publishedAt', event.target.value)}
+                />
+              </label>
+            ) : null}
 
             <label className="sc-writer-compress-option">
               <input

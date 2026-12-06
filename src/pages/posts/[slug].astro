@@ -4,12 +4,14 @@ import '@/styles/prose.css';
 import { PostDetailAdminActions } from '@/components/admin/PostDetailAdminActions';
 import ArticleShare from '@/components/posts/ArticleShare.astro';
 import EntryNav from '@/components/editorial/EntryNav.astro';
+import MathMotif from '@/components/editorial/MathMotif.astro';
 import CommentSlot from '@/components/comments/CommentSlot.astro';
 import ArticleImageViewer from '@/components/posts/ArticleImageViewer.astro';
 import { getCurrentAdminUser } from '@/features/auth/auth.service';
 import { getAdjacentPublicPosts, getAdminPostBySlug, getPublicPostBySlug } from '@/features/posts/post.service';
 import { addHeadingIdsToHtml } from '@/features/posts/post.renderer';
 import { getPostViewCount, getSiteSettings } from '@/features/settings/settings.service';
+import { generateArticleCoda, generateArticlePrelude } from '@/lib/math-motifs';
 import { ROBOTS_INDEX_FOLLOW, ROBOTS_NOINDEX_NOFOLLOW, absoluteSiteUrl, summarizeHtml } from '@/lib/seo';
 import { formatSiteDate, formatSiteDotDate } from '@/lib/site-time';
 import { env } from 'cloudflare:workers';
@@ -56,6 +58,8 @@ function withImageHostHints(html: string): string {
 const tocHeadings = renderedContent.headings.filter((heading) => heading.depth === 2 || heading.depth === 3);
 const showToc = tocHeadings.length >= 2;
 const formattedWordCount = post.wordCount > 0 ? new Intl.NumberFormat('zh-CN').format(post.wordCount) : null;
+const articlePrelude = generateArticlePrelude(post.slug);
+const articleCoda = generateArticleCoda(post.slug);
 const commentsServerURL = env.PUBLIC_COMMENTS_SERVER_URL?.trim() || '';
 const blogPostingJsonLd = publicPost && post.publishedAt
   ? {
@@ -138,12 +142,20 @@ function formatDate(date: Date | null) {
       ) : null}
       <div class="sc-article-paper">
         <div class="sc-article-topbar sc-article-inner">
-          <span></span>
+          <div class="sc-reading-controls" role="group" aria-label="阅读设置" data-reading-controls>
+            <button class="sc-reading-control-btn" type="button" aria-pressed="false" title="专注阅读模式（Esc 退出）" data-reading-focus>专注</button>
+            <span class="sc-reading-control-sep" aria-hidden="true">·</span>
+            <button class="sc-reading-control-btn" type="button" aria-label="缩小正文字号" title="缩小字号" data-font-decrease>A-</button>
+            <button class="sc-reading-control-btn" type="button" aria-label="放大正文字号" title="放大字号" data-font-increase>A+</button>
+          </div>
           {adminUser ? (
             <PostDetailAdminActions client:load isAdmin={true} postId={post.id} isPinned={Boolean(post.pinnedAt)} />
           ) : (
             <ArticleShare title={post.title} />
           )}
+        </div>
+        <div class="sc-article-prelude sc-article-inner">
+          <MathMotif motif={articlePrelude} variant="article-prelude" />
         </div>
         <header class="sc-article-header">
           <div class="sc-article-inner">
@@ -174,7 +186,9 @@ function formatDate(date: Date | null) {
           data-article-image-viewer-root={publicPost ? true : undefined}
           set:html={renderedContent.html}
         />
-        <p class="sc-article-endmark sc-article-inner" aria-hidden="true"><span>Fin</span></p>
+        <div class="sc-article-coda sc-article-inner">
+          <MathMotif motif={articleCoda} variant="article-coda" />
+        </div>
         {publicPost ? <ArticleImageViewer /> : null}
         {publicPost ? (
           <div class="sc-article-inner">
@@ -254,8 +268,10 @@ function formatDate(date: Date | null) {
         ) : null}
         <script>
           import { bindArticleCodeControls } from '@/lib/article-toc-client';
+          import { bindArticleReadingControls } from '@/lib/article-reading-controls';
 
           bindArticleCodeControls();
+          bindArticleReadingControls();
         </script>
       </div>
     </div>
