@@ -31,7 +31,7 @@ if (!user) {
 const pathname = Astro.url.pathname;
 ---
 
-<SiteLayout title={title} robots={ROBOTS_NOINDEX_NOFOLLOW} showHeader={false}>
+<SiteLayout title={title} robots={ROBOTS_NOINDEX_NOFOLLOW} showHeader={false} disableAtmosphere={true}>
   <section class="sc-admin-page">
     {
       !bare ? (
@@ -51,7 +51,7 @@ const pathname = Astro.url.pathname;
       ) : null
     }
 
-    <div class={wide ? 'mx-auto max-w-[1180px] px-4 py-5' : 'sc-shell'}>
+    <div class={bare ? 'sc-admin-bare-shell' : wide ? 'mx-auto max-w-[1180px] px-4 py-5' : 'sc-shell'}>
       {
         !bare ? (
           <header class="mb-8">

@@ -814,3 +814,674 @@
 .sc-writer-grid-zen .sc-writer-side {
   display: none;
 }
+
+/* ---------- Editorial Manuscript Studio (/write · Light Sakura & Dark Cactus) ---------- */
+
+.sc-admin-bare-shell {
+  width: 100%;
+  min-height: 100vh;
+}
+
+.sc-writer-page {
+  --sc-studio-desk: #f9f5f7;
+  --sc-studio-sheet: #fffdfd;
+  --sc-studio-sheet-shadow: 0 18px 48px rgba(102, 66, 82, 0.045);
+  --sc-studio-bar-bg: rgba(255, 253, 253, 0.88);
+  min-height: 100vh;
+  background: var(--sc-studio-desk);
+  background-image: var(--sc-page-texture);
+  background-size: var(--sc-page-texture-size);
+}
+
+:root[data-theme="dark"] .sc-writer-page {
+  --sc-studio-desk: #060908;
+  --sc-studio-sheet: #0c110f;
+  --sc-studio-sheet-shadow: 0 22px 54px rgba(0, 0, 0, 0.36);
+  --sc-studio-bar-bg: rgba(9, 12, 11, 0.9);
+}
+
+.sc-studio {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+}
+
+.sc-studio-bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.35rem;
+  border-bottom: 1px solid var(--color-rule);
+  background: var(--sc-studio-bar-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  padding: 0.5rem clamp(1rem, 2.5vw, 2rem);
+}
+
+.sc-studio-bar-left,
+.sc-studio-bar-center,
+.sc-studio-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.sc-studio-bar-center {
+  justify-content: center;
+  gap: 0.45rem;
+  white-space: nowrap;
+}
+
+.sc-studio-bar-right {
+  justify-content: flex-end;
+}
+
+.sc-studio-back {
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.1em;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 140ms ease;
+}
+
+.sc-studio-back:hover {
+  color: var(--color-primary);
+}
+
+.sc-studio-divider {
+  width: 1px;
+  height: 0.95rem;
+  background: var(--color-rule-strong);
+  opacity: 0.25;
+}
+
+.sc-studio-modes {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.sc-studio-mode-btn {
+  position: relative;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  padding: 0.35rem 0.55rem;
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition:
+    color 140ms ease,
+    border-color 140ms ease;
+}
+
+.sc-studio-mode-btn:hover {
+  color: var(--color-text);
+}
+
+.sc-studio-mode-btn.is-active {
+  border-bottom-color: var(--color-primary);
+  color: var(--color-text);
+}
+
+.sc-studio-stat {
+  color: var(--color-subtle);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+  font-variant-numeric: tabular-nums;
+}
+
+.sc-studio-stat-muted {
+  opacity: 0.85;
+}
+
+.sc-studio-stat-accent {
+  color: var(--color-primary);
+}
+
+.sc-studio-icon-btn,
+.sc-studio-ghost-btn,
+.sc-studio-publish-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2rem;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    opacity 150ms ease;
+}
+
+.sc-studio-icon-btn {
+  width: 2rem;
+  border: 1px solid var(--color-rule);
+  background: transparent;
+  color: var(--color-muted);
+}
+
+.sc-studio-icon-btn:hover {
+  border-color: var(--color-primary-muted);
+  color: var(--color-primary);
+}
+
+.sc-studio-ghost-btn {
+  border: 1px solid var(--color-rule);
+  background: transparent;
+  padding: 0 0.75rem;
+  color: var(--color-text);
+}
+
+.sc-studio-ghost-btn:hover:not(:disabled),
+.sc-studio-ghost-btn.is-active {
+  border-color: var(--color-primary-muted);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.sc-studio-publish-btn {
+  border: 1px solid var(--color-text);
+  background: var(--color-text);
+  padding: 0 0.95rem;
+  color: var(--color-page-bg);
+}
+
+.sc-studio-publish-btn:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+:root[data-theme="dark"] .sc-studio-publish-btn {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+:root[data-theme="dark"] .sc-studio-publish-btn:hover:not(:disabled) {
+  border-color: var(--color-primary-hover);
+  background: var(--color-primary-hover);
+}
+
+.sc-studio-ghost-btn:disabled,
+.sc-studio-publish-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.sc-studio-stage {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: clamp(1rem, 2.5vw, 2rem) clamp(0.75rem, 2vw, 1.75rem) 2.5rem;
+}
+
+.sc-studio-alerts {
+  width: min(100%, 52rem);
+  display: grid;
+  gap: 0.75rem;
+}
+
+.sc-studio-mode-split .sc-studio-alerts {
+  width: min(100%, 92rem);
+}
+
+.sc-studio-alerts:empty {
+  display: none;
+}
+
+.sc-studio-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  margin-bottom: 1rem;
+  border: 1px solid var(--color-primary-muted);
+  border-left: 3px solid var(--color-primary);
+  background: var(--color-primary-soft);
+  padding: 0.85rem 1.15rem;
+}
+
+.sc-studio-banner strong {
+  display: block;
+  color: var(--color-text);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.sc-studio-banner p {
+  margin: 0.2rem 0 0;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+.sc-studio-banner-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sc-studio-toast {
+  margin: 0 0 0.85rem;
+  border-left: 2px solid var(--color-primary);
+  background: var(--sc-studio-sheet);
+  padding: 0.55rem 0.9rem;
+  color: var(--color-text);
+  font-size: 0.82rem;
+}
+
+.sc-studio-toast-error {
+  border-left-color: var(--color-danger);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.sc-studio-sheet {
+  width: min(100%, 52rem);
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border: 1px solid var(--color-rule);
+  background: var(--sc-studio-sheet);
+  box-shadow: var(--sc-studio-sheet-shadow);
+  transition: width 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.sc-studio-sheet-split {
+  width: min(100%, 92rem);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.sc-studio-pane {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sc-studio-editor-pane {
+  padding: clamp(1.5rem, 3.2vw, 2.75rem) clamp(1.25rem, 3.5vw, 3rem) 1.5rem;
+}
+
+.sc-studio-sheet-split .sc-studio-editor-pane {
+  border-right: 1px solid var(--color-rule);
+  padding-inline: clamp(1.25rem, 2.5vw, 2.25rem);
+}
+
+.sc-studio-frontmatter {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.sc-studio-eyebrow {
+  margin: 0 0 0.55rem;
+  color: var(--color-primary);
+  font-size: 0.66rem;
+}
+
+.sc-studio-title-input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 0.15rem 0 0.4rem;
+  color: var(--color-text);
+  font-family: var(--font-serif);
+  font-size: clamp(1.6rem, 2.8vw, 2.2rem);
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  line-height: 1.32;
+  caret-color: var(--color-primary);
+}
+
+.sc-studio-title-input::placeholder {
+  color: var(--color-subtle);
+  opacity: 0.65;
+}
+
+.sc-studio-title-input:focus {
+  outline: none;
+}
+
+.sc-studio-meta-inputs {
+  display: grid;
+  gap: 0.3rem;
+  margin-top: 0.45rem;
+}
+
+.sc-studio-meta-field {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  border-bottom: 1px solid transparent;
+  padding: 0.2rem 0;
+  transition: border-color 160ms ease;
+}
+
+.sc-studio-meta-field:focus-within {
+  border-bottom-color: var(--color-primary-muted);
+}
+
+.sc-studio-meta-prefix {
+  flex: 0 0 auto;
+  width: 1.15rem;
+  color: var(--color-subtle);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  text-align: center;
+}
+
+.sc-studio-meta-input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--color-muted);
+  font-family: var(--font-sans);
+  font-size: 0.86rem;
+  line-height: 1.5;
+  caret-color: var(--color-primary);
+}
+
+.sc-studio-meta-input:focus {
+  outline: none;
+  color: var(--color-text);
+}
+
+.sc-studio-meta-input::placeholder {
+  color: var(--color-subtle);
+  opacity: 0.7;
+}
+
+.sc-studio-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.45rem;
+  border-bottom: 1px solid var(--color-rule);
+  padding: 0.5rem 0;
+}
+
+.sc-studio-tool-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.12rem;
+}
+
+.sc-studio-tool-sep {
+  width: 1px;
+  height: 0.85rem;
+  background: var(--color-rule);
+  margin-inline: 0.15rem;
+}
+
+.sc-studio-toolbar button {
+  border: 1px solid transparent;
+  background: transparent;
+  padding: 0.26rem 0.48rem;
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  line-height: 1.3;
+  cursor: pointer;
+  transition:
+    color 140ms ease,
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+
+.sc-studio-toolbar button:hover:not(:disabled) {
+  border-color: var(--color-rule);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.sc-studio-toolbar button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.sc-studio-textarea {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: calc(100vh - 21.5rem);
+  border: 0;
+  resize: none;
+  background: transparent;
+  padding: 1.4rem 0.35rem 3.5rem 0;
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: 1.03rem;
+  letter-spacing: 0.015em;
+  line-height: 1.92;
+  caret-color: var(--color-primary);
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+
+.sc-studio-textarea:focus {
+  outline: none;
+}
+
+.sc-studio-textarea::placeholder {
+  color: var(--color-subtle);
+  opacity: 0.72;
+}
+
+.sc-studio-textarea::-webkit-scrollbar,
+.sc-studio-preview-pane .sc-writer-preview::-webkit-scrollbar {
+  width: 6px;
+}
+
+.sc-studio-textarea::-webkit-scrollbar-track,
+.sc-studio-preview-pane .sc-writer-preview::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sc-studio-textarea::-webkit-scrollbar-thumb,
+.sc-studio-preview-pane .sc-writer-preview::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-subtle) 35%, transparent);
+}
+
+.sc-studio-textarea::-webkit-scrollbar-thumb:hover,
+.sc-studio-preview-pane .sc-writer-preview::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--color-primary) 55%, transparent);
+}
+
+.sc-studio-sheet-split .sc-studio-textarea {
+  height: calc(100vh - 22rem);
+  min-height: 28rem;
+  overflow-y: auto;
+}
+
+.sc-studio-preview-pane {
+  padding: clamp(1.5rem, 3.2vw, 2.75rem) clamp(1.25rem, 3.5vw, 3rem);
+}
+
+.sc-studio-sheet-split .sc-studio-preview-pane {
+  padding-inline: clamp(1.25rem, 2.5vw, 2.25rem);
+}
+
+.sc-studio-preview-pane .sc-writer-preview-wrap {
+  height: 100%;
+}
+
+.sc-studio-preview-pane .sc-writer-preview {
+  padding: 0;
+  min-height: 28rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+
+.sc-studio-sheet-split .sc-studio-preview-pane .sc-writer-preview {
+  max-height: calc(100vh - 11.5rem);
+  overflow-y: auto;
+  padding-right: 0.5rem;
+}
+
+.sc-studio-preview-header {
+  border-bottom: 1px solid var(--color-rule);
+  padding-bottom: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.sc-studio-preview-header h1 {
+  margin: 0.65rem 0 0;
+  color: var(--color-text);
+  font-family: var(--font-serif);
+  font-size: clamp(1.65rem, 3vw, 2.25rem);
+  font-weight: 600;
+  line-height: 1.32;
+}
+
+.sc-studio-preview-excerpt {
+  margin: 0.7rem 0 0;
+  color: var(--color-muted);
+  font-size: 0.96rem;
+  line-height: 1.75;
+}
+
+.sc-studio-preview-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.75rem;
+  margin-top: 0.75rem;
+  color: var(--color-primary);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+
+/* Slide-over Settings Drawer */
+.sc-studio-drawer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.sc-studio-drawer-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: var(--color-overlay);
+  cursor: pointer;
+}
+
+.sc-studio-drawer {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 24rem);
+  height: 100%;
+  overflow-y: auto;
+  border-left: 1px solid var(--color-rule);
+  background: var(--sc-studio-sheet);
+  padding: 1.5rem;
+  box-shadow: var(--shadow-float);
+  animation: sc-studio-drawer-in 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes sc-studio-drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+
+  to {
+    transform: translateX(0);
+  }
+}
+
+.sc-studio-drawer-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--color-rule);
+  padding-bottom: 1rem;
+}
+
+.sc-studio-drawer-head h2 {
+  margin: 0.25rem 0 0;
+  color: var(--color-text);
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.sc-studio-drawer-body {
+  display: grid;
+  gap: 1.2rem;
+  padding-top: 1.25rem;
+}
+
+.sc-studio-drawer-field {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.sc-studio-drawer-field > span {
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+}
+
+.sc-studio-drawer-danger {
+  margin-top: 0.75rem;
+  border-top: 1px solid var(--color-rule);
+  padding-top: 1.2rem;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.sc-studio-drawer-danger h3 {
+  margin: 0;
+  color: var(--color-danger);
+  font-family: var(--font-serif);
+  font-size: 0.98rem;
+  font-weight: 600;
+}
+
+@media (max-width: 960px) {
+  .sc-studio-bar {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 0.45rem;
+  }
+
+  .sc-studio-bar-center {
+    grid-column: 1 / -1;
+    order: 3;
+    justify-content: flex-start;
+    overflow-x: auto;
+  }
+
+  .sc-studio-sheet-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sc-studio-sheet-split .sc-studio-editor-pane {
+    border-right: 0;
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .sc-studio-sheet-split .sc-studio-textarea,
+  .sc-studio-sheet-split .sc-studio-preview-pane .sc-writer-preview {
+    height: auto;
+    max-height: none;
+  }
+}
