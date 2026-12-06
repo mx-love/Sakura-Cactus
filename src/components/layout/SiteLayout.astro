@@ -157,19 +157,26 @@ const safePreconnectOrigins = [...new Set(preconnectOrigins)]
           const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
           const nextTheme = resolveTheme(normalizePreference(value));
           const currentTheme = document.documentElement.dataset.theme;
+          const root = document.documentElement;
 
-          if (
-            reducedMotion ||
-            nextTheme === currentTheme ||
-            typeof document.startViewTransition !== 'function'
-          ) {
+          if (nextTheme === currentTheme) {
             applyPreference(value, true);
             return;
           }
 
-          const root = document.documentElement;
-          const x = originEvent && typeof originEvent.clientX === 'number' ? originEvent.clientX : window.innerWidth / 2;
-          const y = originEvent && typeof originEvent.clientY === 'number' ? originEvent.clientY : window.innerHeight - 40;
+          if (typeof document.startViewTransition !== 'function') {
+            root.classList.add('sc-theme-fading');
+            applyPreference(value, true);
+            window.setTimeout(() => root.classList.remove('sc-theme-fading'), 320);
+            return;
+          }
+
+          const x = originEvent && typeof originEvent.clientX === 'number' && originEvent.clientX > 0
+            ? originEvent.clientX
+            : window.innerWidth / 2;
+          const y = originEvent && typeof originEvent.clientY === 'number' && originEvent.clientY > 0
+            ? originEvent.clientY
+            : window.innerHeight - 40;
           const endRadius = Math.hypot(
             Math.max(x, window.innerWidth - x),
             Math.max(y, window.innerHeight - y)
@@ -179,13 +186,16 @@ const safePreconnectOrigins = [...new Set(preconnectOrigins)]
           root.style.setProperty('--sc-theme-reveal-y', `${y}px`);
           root.style.setProperty('--sc-theme-reveal-r', `${Math.ceil(endRadius)}px`);
           root.classList.add('sc-theme-transitioning');
+          if (reducedMotion) {
+            root.classList.add('sc-theme-transition-fade');
+          }
 
           const transition = document.startViewTransition(() => {
             applyPreference(value, true);
           });
 
           transition.finished.finally(() => {
-            root.classList.remove('sc-theme-transitioning');
+            root.classList.remove('sc-theme-transitioning', 'sc-theme-transition-fade');
           });
         }
 

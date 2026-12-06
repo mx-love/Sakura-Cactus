@@ -14,19 +14,24 @@ interface Petal {
   opacity: number;
 }
 
-function createPetal(width: number, height: number, scatterY: boolean): Petal {
+function createPetal(width: number, height: number, scatterY: boolean, gentle: boolean): Petal {
+  const speedScale = gentle ? 0.55 : 1;
+  const isWide = width >= 1024;
+  const baseSize = isWide ? 6.5 : 5.2;
+  const sizeSpan = isWide ? 6 : 4.8;
+
   return {
     x: Math.random() * width,
-    y: scatterY ? Math.random() * height : -16 - Math.random() * 48,
-    size: 5 + Math.random() * 5.5,
-    speedY: 0.32 + Math.random() * 0.42,
-    speedX: -0.14 + Math.random() * 0.28,
-    swayAmp: 0.3 + Math.random() * 0.55,
-    swayFreq: 0.008 + Math.random() * 0.01,
+    y: scatterY ? Math.random() * height : -18 - Math.random() * 54,
+    size: baseSize + Math.random() * sizeSpan,
+    speedY: (0.34 + Math.random() * 0.44) * speedScale,
+    speedX: (-0.16 + Math.random() * 0.32) * speedScale,
+    swayAmp: (0.32 + Math.random() * 0.56) * speedScale,
+    swayFreq: (0.008 + Math.random() * 0.01) * speedScale,
     phase: Math.random() * Math.PI * 2,
     rotation: Math.random() * Math.PI * 2,
-    rotationSpeed: -0.012 + Math.random() * 0.024,
-    opacity: 0.22 + Math.random() * 0.26
+    rotationSpeed: (-0.012 + Math.random() * 0.024) * speedScale,
+    opacity: 0.28 + Math.random() * 0.3
   };
 }
 
@@ -40,14 +45,14 @@ function drawPetal(ctx: CanvasRenderingContext2D, petal: Petal, dark: boolean): 
   if (dark) {
     ctx.fillStyle = '#8fbe98';
     ctx.beginPath();
-    ctx.ellipse(0, 0, s * 0.65, s * 0.34, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, s * 0.68, s * 0.34, 0, 0, Math.PI * 2);
     ctx.fill();
   } else {
     ctx.fillStyle = '#d96f91';
     ctx.beginPath();
-    ctx.moveTo(0, -s * 0.55);
-    ctx.bezierCurveTo(s * 0.55, -s * 0.5, s * 0.62, s * 0.35, 0, s * 0.65);
-    ctx.bezierCurveTo(-s * 0.62, s * 0.35, -s * 0.55, -s * 0.5, 0, -s * 0.55);
+    ctx.moveTo(0, -s * 0.58);
+    ctx.bezierCurveTo(s * 0.58, -s * 0.52, s * 0.64, s * 0.34, 0, s * 0.68);
+    ctx.bezierCurveTo(-s * 0.64, s * 0.34, -s * 0.58, -s * 0.52, 0, -s * 0.58);
     ctx.fill();
   }
 
@@ -68,6 +73,13 @@ export function bindSakuraAtmosphere(): void {
   let width = 0;
   let height = 0;
 
+  function getTargetCount(): number {
+    const gentle = reducedMotionQuery.matches;
+    if (width >= 1024) return gentle ? 8 : 18;
+    if (width >= 720) return gentle ? 6 : 12;
+    return gentle ? 5 : 8;
+  }
+
   function resize(): void {
     if (!canvas || !ctx) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -79,9 +91,10 @@ export function bindSakuraAtmosphere(): void {
     canvas.style.height = `${height}px`;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const targetCount = width < 720 ? 7 : 11;
+    const targetCount = getTargetCount();
+    const gentle = reducedMotionQuery.matches;
     while (petals.length < targetCount) {
-      petals.push(createPetal(width, height, true));
+      petals.push(createPetal(width, height, true, gentle));
     }
     if (petals.length > targetCount) {
       petals.length = targetCount;
@@ -96,13 +109,14 @@ export function bindSakuraAtmosphere(): void {
   }
 
   function step(): void {
-    if (reducedMotionQuery.matches || document.hidden || !ctx) {
+    if (document.hidden || !ctx) {
       frameId = 0;
       return;
     }
 
     ctx.clearRect(0, 0, width, height);
     const dark = document.documentElement.dataset.theme === 'dark';
+    const gentle = reducedMotionQuery.matches;
 
     for (let i = 0; i < petals.length; i += 1) {
       const petal = petals[i];
@@ -111,8 +125,8 @@ export function bindSakuraAtmosphere(): void {
       petal.x += petal.speedX + Math.sin(petal.phase) * petal.swayAmp;
       petal.rotation += petal.rotationSpeed;
 
-      if (petal.y > height + 24 || petal.x < -32 || petal.x > width + 32) {
-        petals[i] = createPetal(width, height, false);
+      if (petal.y > height + 24 || petal.x < -36 || petal.x > width + 36) {
+        petals[i] = createPetal(width, height, false, gentle);
         continue;
       }
 
@@ -123,15 +137,6 @@ export function bindSakuraAtmosphere(): void {
   }
 
   function start(): void {
-    if (reducedMotionQuery.matches) {
-      stopLoop();
-      canvas?.remove();
-      canvas = null;
-      ctx = null;
-      petals = [];
-      return;
-    }
-
     if (!canvas) {
       const existing = document.getElementById(CANVAS_ID);
       canvas = existing instanceof HTMLCanvasElement ? existing : document.createElement('canvas');
@@ -153,7 +158,7 @@ export function bindSakuraAtmosphere(): void {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       stopLoop();
-    } else if (!reducedMotionQuery.matches) {
+    } else {
       start();
     }
   });
@@ -162,7 +167,12 @@ export function bindSakuraAtmosphere(): void {
     if (canvas) resize();
   }, { passive: true });
 
-  reducedMotionQuery.addEventListener('change', start);
+  reducedMotionQuery.addEventListener('change', () => {
+    if (canvas) {
+      petals = [];
+      resize();
+    }
+  });
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', start, { once: true });

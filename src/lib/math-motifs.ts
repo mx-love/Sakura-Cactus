@@ -15,6 +15,7 @@ export interface MotifDot {
 export interface MathMotifSpec {
   kind: 'prelude' | 'coda';
   family: string;
+  seed: string;
   label: string;
   formula: string;
   signature: string;
@@ -99,6 +100,7 @@ function generateChebyshevFan(seed: string, rand: () => number): MathMotifSpec {
   return {
     kind: 'prelude',
     family: 'chebyshev-fan',
+    seed,
     label: 'PRELUDE · CHEBYSHEV FAN',
     formula: 'Tₙ(cos θ) = cos(nθ), n ∈ {2, …, 8} · sin¹·⁶⁵θ',
     signature: makeSignature(seed, '5:4'),
@@ -147,6 +149,7 @@ function generatePhaseBraid(seed: string, rand: () => number): MathMotifSpec {
   return {
     kind: 'prelude',
     family: 'phase-braid',
+    seed,
     label: 'PRELUDE · HARMONIC BRAID',
     formula: 'yₖ(u) = sin¹·³⁵(πu) · [sin(3.5θ + αₖ) + 0.56 sin(2.5θ − ½αₖ)]',
     signature: makeSignature(seed, '4:3'),
@@ -194,6 +197,7 @@ function generateWavePacket(seed: string, rand: () => number): MathMotifSpec {
   return {
     kind: 'prelude',
     family: 'wave-packet',
+    seed,
     label: 'PRELUDE · WAVE PACKET',
     formula: 'ψ(x) = e⁻⁰·²⁸ˣ² [cos(5.1x) + 0.45 cos(4.6x)]',
     signature: makeSignature(seed, '6:5'),
@@ -240,6 +244,7 @@ function generateOvertoneString(seed: string, rand: () => number): MathMotifSpec
   return {
     kind: 'prelude',
     family: 'overtone-string',
+    seed,
     label: 'PRELUDE · OVERTONE SERIES',
     formula: 'y(u) = Σ n⁻⁰·⁴² sin(nπu) · sin(πu)',
     signature: makeSignature(seed, '3:2'),
@@ -290,6 +295,7 @@ function generateLemniscateBraid(seed: string, rand: () => number): MathMotifSpe
   return {
     kind: 'prelude',
     family: 'lemniscate-braid',
+    seed,
     label: 'PRELUDE · BERNOULLI CADENCE',
     formula: 'r² = a² cos(2θ) · 3 coupled loops',
     signature: makeSignature(seed, '7:4'),
@@ -334,6 +340,7 @@ function generateSakuraRoseCoda(seed: string, rand: () => number): MathMotifSpec
   return {
     kind: 'coda',
     family: 'sakura-rose',
+    seed,
     label: 'FINE · SAKURA ROSE',
     formula: 'r = cos(5θ)',
     signature: makeSignature(seed, '5:1'),
@@ -364,6 +371,7 @@ function generateLissajousKnotCoda(seed: string, rand: () => number): MathMotifS
   return {
     kind: 'coda',
     family: 'lissajous-knot',
+    seed,
     label: 'FINE · CODA KNOT',
     formula: 'e⁻λᵗ (sin 3t, sin 4t) · 4:3',
     signature: makeSignature(seed, '4:3'),
@@ -404,6 +412,7 @@ function generateSincDecayCoda(seed: string, rand: () => number): MathMotifSpec 
   return {
     kind: 'coda',
     family: 'sinc-decay',
+    seed,
     label: 'FINE · SINC DECAY',
     formula: 'sinc(4.8u) · e⁻ᵘ²',
     signature: makeSignature(seed, '2:1'),
@@ -443,6 +452,7 @@ function generateMirrorAstroidCoda(seed: string, rand: () => number): MathMotifS
   return {
     kind: 'coda',
     family: 'mirror-astroid',
+    seed,
     label: 'FINE · ASTROID SEAL',
     formula: '|x|²⁄³ + |y|²⁄³ = r²⁄³',
     signature: makeSignature(seed, '3:2'),

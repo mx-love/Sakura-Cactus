@@ -1121,6 +1121,45 @@ a.sc-month-tag:is(:hover, :focus-visible) {
     linear-gradient(135deg, color-mix(in srgb, var(--color-border) 38%, transparent) 0%, transparent 65%);
 }
 
+/* Keep the entire viewport (including the sticky header) in one unified wave during theme switches. */
+html.sc-theme-transitioning .sc-site-header {
+  view-transition-name: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html.sc-theme-transitioning::view-transition-image-pair(root) {
+  isolation: auto;
+}
+
+html.sc-theme-transitioning::view-transition-old(root),
+html.sc-theme-transitioning::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html.sc-theme-transitioning::view-transition-old(root) {
+  z-index: 1;
+}
+
+html.sc-theme-transitioning::view-transition-new(root) {
+  z-index: 2;
+  animation: sc-theme-radial-reveal 580ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+html.sc-theme-transitioning.sc-theme-transition-fade::view-transition-new(root) {
+  animation: sc-search-fade-in 320ms ease both;
+}
+
+html.sc-theme-fading,
+html.sc-theme-fading body,
+html.sc-theme-fading .sc-site-header {
+  transition:
+    background-color 280ms ease,
+    color 280ms ease,
+    border-color 280ms ease;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .sc-lead-plate img,
   .sc-index-plate img {
@@ -1132,21 +1171,6 @@ a.sc-month-tag:is(:hover, :focus-visible) {
   .sc-lead-plate:hover img,
   .sc-index-plate:hover img {
     transform: scale(1.028);
-  }
-
-  html.sc-theme-transitioning::view-transition-old(root),
-  html.sc-theme-transitioning::view-transition-new(root) {
-    animation: none;
-    mix-blend-mode: normal;
-  }
-
-  html.sc-theme-transitioning::view-transition-old(root) {
-    z-index: 1;
-  }
-
-  html.sc-theme-transitioning::view-transition-new(root) {
-    z-index: 2;
-    animation: sc-theme-radial-reveal 440ms cubic-bezier(0.22, 0.82, 0.25, 1) both;
   }
 }
 

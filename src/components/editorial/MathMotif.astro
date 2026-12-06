@@ -9,7 +9,14 @@ interface Props {
 const { motif, variant = motif.kind === 'coda' ? 'article-coda' : 'article-prelude' } = Astro.props;
 ---
 
-<figure class:list={['sc-math-motif', `sc-math-motif-${variant}`]} aria-hidden="true">
+<figure
+  class:list={['sc-math-motif', `sc-math-motif-${variant}`]}
+  aria-hidden="true"
+  data-math-motif
+  data-motif-kind={motif.kind}
+  data-motif-family={motif.family}
+  data-motif-seed={motif.seed}
+>
   <svg class="sc-math-motif-svg" viewBox={motif.viewBox} fill="none" role="presentation">
     <line
       class="sc-math-axis"
@@ -54,3 +61,9 @@ const { motif, variant = motif.kind === 'coda' ? 'article-coda' : 'article-prelu
     <span class="sc-math-motif-sig">{motif.signature}</span>
   </figcaption>
 </figure>
+
+<script>
+  import { bindMathMotifMotion } from '@/lib/math-motif-motion';
+
+  bindMathMotifMotion();
+</script>
