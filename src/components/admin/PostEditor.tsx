@@ -191,7 +191,7 @@ export function PostEditor({ post, aboutMode = false }: PostEditorProps) {
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [compressUploads, setCompressUploads] = useState(true);
   const [editorMode, setEditorMode] = useState<'edit' | 'preview' | 'split'>('edit');
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [zenMode, setZenMode] = useState(false);
   const [showPreviewTop, setShowPreviewTop] = useState(false);
   const [temporaryPaper, setTemporaryPaper] = useState<WriterAutosaveSnapshot | null>(null);
   const [pendingLocalRevision, setPendingLocalRevision] = useState<WriterAutosaveSnapshot | null>(null);
@@ -267,15 +267,15 @@ export function PostEditor({ post, aboutMode = false }: PostEditorProps) {
   }, [editorMode, form.contentMarkdown]);
 
   useEffect(() => {
-    if (!settingsOpen) return;
+    if (!zenMode) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setSettingsOpen(false);
+        setZenMode(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [settingsOpen]);
+  }, [zenMode]);
 
   useEffect(() => {
     const guard = createEditorLeaveGuard(window);
@@ -1227,52 +1227,10 @@ export function PostEditor({ post, aboutMode = false }: PostEditorProps) {
     });
   }
 
-  function toggleStudioTheme(event: React.MouseEvent<HTMLButtonElement>) {
-    const current = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
-    const next = current === 'dark' ? 'light' : 'dark';
-    const controller = (window as unknown as {
-      __scThemeController?: {
-        apply?: (value: string, persist?: boolean) => void;
-        applyWithTransition?: (value: string, originEvent?: MouseEvent) => void;
-      };
-    }).__scThemeController;
-    if (controller?.applyWithTransition) {
-      controller.applyWithTransition(next, event.nativeEvent);
-      return;
-    }
-    if (controller?.apply) {
-      controller.apply(next, true);
-      return;
-    }
-    document.documentElement.dataset.theme = next;
-    document.documentElement.dataset.themePreference = next;
-  }
-
-  function renderPreview(ref: RefObject<HTMLDivElement | null>, includeHeader = false) {
-    const previewTags = form.tagInput
-      .split(/[,，、\n\r\t ]+/)
-      .map((item) => item.trim().replace(/^#+/, ''))
-      .filter(Boolean);
-
+  function renderPreview(ref: RefObject<HTMLDivElement | null>) {
     return (
       <div className="sc-writer-preview-wrap">
-        <div ref={ref} className="sc-writer-preview">
-          {includeHeader ? (
-            <header className="sc-studio-preview-header">
-              <p className="sc-label">{aboutMode ? 'About · 关于页预览' : 'Preview · 纸页预览'}</p>
-              <h1>{form.title.trim() || '未命名稿件'}</h1>
-              {form.excerpt.trim() ? <p className="sc-studio-preview-excerpt">{form.excerpt.trim()}</p> : null}
-              {previewTags.length > 0 ? (
-                <div className="sc-studio-preview-tags">
-                  {previewTags.map((tag) => (
-                    <span key={tag}>#{tag}</span>
-                  ))}
-                </div>
-              ) : null}
-            </header>
-          ) : null}
-          <div className="sc-prose prose-content" dangerouslySetInnerHTML={previewMarkup} />
-        </div>
+        <div ref={ref} className="sc-writer-preview sc-prose prose-content" dangerouslySetInnerHTML={previewMarkup} />
         <button
           className={`sc-preview-top-button ${showPreviewTop ? 'sc-preview-top-button-visible' : ''}`}
           onClick={scrollPreviewToTop}
@@ -1287,228 +1245,137 @@ export function PostEditor({ post, aboutMode = false }: PostEditorProps) {
     );
   }
 
-  const liveStats = estimateEditorStats(form.contentMarkdown);
-  const formattedLiveWords = new Intl.NumberFormat('zh-CN').format(liveStats.words);
-
   return (
-    <form className={`sc-studio sc-studio-mode-${editorMode}`} onSubmit={(event) => event.preventDefault()}>
-      <div className="sc-studio-frame">
-        <header className="sc-studio-masthead">
-          <div className="sc-studio-masthead-left">
-            <a className="sc-studio-back sc-draw-link" href={aboutMode ? '/about' : '/articles'}>
-              {aboutMode ? '← 返回关于' : '← 返回文章'}
-            </a>
-            <span className="sc-studio-brand" aria-hidden="true">Manuscript</span>
-          </div>
+    <form className="sc-writer" onSubmit={(event) => event.preventDefault()}>
+      <div className="sc-writer-topbar">
+        <div className="sc-writer-topbar-inner">
+          <a className="sc-writer-back" href={aboutMode ? '/about' : '/articles'}>
+            {aboutMode ? '← 返回关于' : '← 返回文章'}
+          </a>
+          <div className="sc-writer-top-actions" aria-hidden="true"></div>
+        </div>
+      </div>
 
-          <div className="sc-studio-modes" role="tablist" aria-label="视图模式">
-            <button
-              className={`sc-studio-mode-btn ${editorMode === 'edit' ? 'is-active' : ''}`}
-              onClick={() => setEditorMode('edit')}
-              role="tab"
-              aria-selected={editorMode === 'edit'}
-              type="button"
-            >
-              编辑
-            </button>
-            <button
-              className={`sc-studio-mode-btn ${editorMode === 'split' ? 'is-active' : ''}`}
-              onClick={() => setEditorMode('split')}
-              role="tab"
-              aria-selected={editorMode === 'split'}
-              type="button"
-            >
-              分屏
-            </button>
-            <button
-              className={`sc-studio-mode-btn ${editorMode === 'preview' ? 'is-active' : ''}`}
-              onClick={() => setEditorMode('preview')}
-              role="tab"
-              aria-selected={editorMode === 'preview'}
-              type="button"
-            >
-              预览
-            </button>
-          </div>
+      <header className="sc-writer-heading">
+        <p className="sc-label sc-writer-eyebrow">{aboutMode ? 'About · 关于页' : isExisting ? 'Manuscript · 修订稿' : 'Manuscript · 新稿件'}</p>
+        <h1>{aboutMode ? '关于' : '写作'}</h1>
+      </header>
 
-          <div className="sc-studio-masthead-right">
-            <button
-              className="sc-studio-icon-btn"
-              type="button"
-              title="切换白昼 / 夜间纸页"
-              aria-label="切换白昼或夜间纸页"
-              onClick={toggleStudioTheme}
-            >
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="4" />
-                <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42" />
-              </svg>
-            </button>
-            <button
-              className={`sc-studio-ghost-btn ${settingsOpen ? 'is-active' : ''}`}
-              type="button"
-              aria-expanded={settingsOpen}
-              onClick={() => setSettingsOpen((prev) => !prev)}
-            >
-              设置
-            </button>
-            {!isExisting ? (
+      {temporaryPaper ? (
+        <div className="sc-temporary-paper" role="status">
+          <span>{aboutMode ? '发现一份未发表的关于页本地暂存' : '发现一张尚未完成的临时纸页'}</span>
+          <div className="sc-temporary-paper-actions">
+            <button type="button" onClick={restoreTemporaryPaper}>继续写</button>
+            <button type="button" onClick={clearTemporaryPaper}>舍弃暂存</button>
+          </div>
+        </div>
+      ) : null}
+
+      {pendingLocalRevision ? (
+        <div className="sc-temporary-paper" role="status">
+          <span>发现未提交的本地修改</span>
+          <div className="sc-temporary-paper-actions">
+            <button type="button" onClick={restoreLocalRevision}>恢复本地修改</button>
+            <button type="button" onClick={ignoreLocalRevision}>舍弃本地修改</button>
+          </div>
+        </div>
+      ) : null}
+
+      {autosaveRecoveryNotice ? (
+        <p className="sc-writer-message" role="status">
+          <span>{autosaveRecoveryNotice}</span>
+        </p>
+      ) : null}
+
+      <div className={`sc-writer-grid ${zenMode ? 'sc-writer-grid-zen' : ''}`}>
+      <div className="sc-writer-main">
+        <div className="sc-writer-canvas">
+          <div className="sc-writer-tabs">
+            <div className="sc-writer-tab-list">
               <button
-                className="sc-studio-ghost-btn"
-                disabled={isBusy || !isEditorReady || isRecoveryPending}
-                onClick={saveTemporaryPaper}
+                className={`sc-writer-tab ${editorMode === 'edit' ? 'sc-writer-tab-active' : ''}`}
+                onClick={() => setEditorMode('edit')}
                 type="button"
               >
-                暂存
+                编辑
               </button>
-            ) : null}
-            <button
-              className="sc-studio-publish-btn"
-              disabled={!isEditorReady || isBusy || isCleanExistingPost || isRecoveryPending}
-              onClick={collectPost}
-              type="button"
-            >
-              {primaryButtonText()}
-            </button>
+              <button
+                className={`sc-writer-tab ${editorMode === 'preview' ? 'sc-writer-tab-active' : ''}`}
+                onClick={() => setEditorMode('preview')}
+                type="button"
+              >
+                预览
+              </button>
+              <button
+                className={`sc-writer-tab ${editorMode === 'split' ? 'sc-writer-tab-active' : ''}`}
+                onClick={() => setEditorMode('split')}
+                type="button"
+              >
+                分屏
+              </button>
+            </div>
+            <div className="sc-writer-upload-state">
+              {(() => {
+                const stats = estimateEditorStats(form.contentMarkdown);
+                return stats.words > 0 ? (
+                  <span className="sc-writer-stats">
+                    {new Intl.NumberFormat('zh-CN').format(stats.words)} 字 · 约 {stats.minutes} 分钟
+                  </span>
+                ) : null;
+              })()}
+              {isRenderingPreview ? <span className="sc-writer-stats">渲染预览…</span> : null}
+              <button
+                className={`sc-writer-zen-toggle ${zenMode ? 'is-active' : ''}`}
+                type="button"
+                aria-pressed={zenMode}
+                title={zenMode ? '退出专注写作 (Esc)' : '专注写作（隐藏右侧设置栏）'}
+                onClick={() => setZenMode((prev) => !prev)}
+              >
+                {zenMode ? '显示设置栏' : '专注写作'}
+              </button>
+              {isEditorReady && isUploadingImage ? <span className="sc-badge">上传中</span> : null}
+            </div>
           </div>
-        </header>
 
-        <div className="sc-studio-strip sc-label">
-          <span>{aboutMode ? 'ABOUT · 关于页校样' : isExisting ? 'REVISION · 修订稿件' : 'NEW ISSUE · 新稿件'}</span>
-          <span className="sc-studio-strip-mid">
-            {liveStats.words > 0 ? `${formattedLiveWords} 字 · 约 ${liveStats.minutes} 分钟` : '静候落笔'}
-            {!isRecoveryPending && autosaveStatusText ? ` · ${autosaveStatusText}` : ''}
-            {isRenderingPreview ? ' · 排版预览中…' : ''}
-            {isUploadingImage ? ' · 上传图片中…' : ''}
-          </span>
-          <span className="sc-studio-strip-right">
-            {form.publishedAt ? form.publishedAt.slice(0, 10).replaceAll('-', '.') : 'DRAFT'}
-          </span>
-        </div>
-
-        <div className="sc-studio-alerts">
-          {temporaryPaper ? (
-            <div className="sc-studio-banner" role="status">
-              <div>
-                <strong>{aboutMode ? '发现未发表的关于页本地暂存' : '发现一张尚未完成的临时纸页'}</strong>
-                <p>请先选择继续写或舍弃旧暂存，确认后即可开始编辑。</p>
-              </div>
-              <div className="sc-studio-banner-actions">
-                <button className="sc-studio-publish-btn" type="button" onClick={restoreTemporaryPaper}>继续写</button>
-                <button className="sc-studio-ghost-btn" type="button" onClick={clearTemporaryPaper}>舍弃暂存</button>
-              </div>
+          {editorMode === 'edit' || editorMode === 'split' ? (
+            <div className="sc-writer-toolbar" role="toolbar" aria-label="Markdown 快捷插入">
+              <button type="button" title="二级标题" disabled={!isEditorReady || isRecoveryPending} onClick={() => wrapSelection('## ', '', '章节标题')}>H2</button>
+              <button type="button" title="三级标题" disabled={!isEditorReady || isRecoveryPending} onClick={() => wrapSelection('### ', '', '小节标题')}>H3</button>
+              <button type="button" title="加粗 (Ctrl+B)" disabled={!isEditorReady || isRecoveryPending} onClick={() => wrapSelection('**', '**', '加粗文字')}><strong>B</strong></button>
+              <button type="button" title="斜体 (Ctrl+I)" disabled={!isEditorReady || isRecoveryPending} onClick={() => wrapSelection('*', '*', '斜体文字')}><em>I</em></button>
+              <button type="button" title="行内代码" disabled={!isEditorReady || isRecoveryPending} onClick={() => wrapSelection('`', '`', 'code')}>&lt;/&gt;</button>
+              <button type="button" title="代码块" disabled={!isEditorReady || isRecoveryPending} onClick={() => insertMarkdown('```ts\n// 在此输入代码\n```')}>代码块</button>
+              <button type="button" title="行内数学公式" disabled={!isEditorReady || isRecoveryPending} onClick={() => wrapSelection('$', '$', 'E = mc^2')}>$公式$</button>
+              <button type="button" title="块级数学公式" disabled={!isEditorReady || isRecoveryPending} onClick={() => insertMarkdown('$$\n\\int_0^\\infty e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}\n$$')}>$$块公式$$</button>
+              <button type="button" title="引用" disabled={!isEditorReady || isRecoveryPending} onClick={() => wrapSelection('> ', '', '引用内容')}>引用</button>
+              <button type="button" title="提示块" disabled={!isEditorReady || isRecoveryPending} onClick={() => insertMarkdown('> [!TIP]\n> 在这里写一段提示或补充说明。')}>提示块</button>
+              <button type="button" title="链接 (Ctrl+K)" disabled={!isEditorReady || isRecoveryPending} onClick={() => wrapSelection('[', '](https://)', '链接文字')}>链接</button>
+              <button type="button" title="表格" disabled={!isEditorReady || isRecoveryPending} onClick={() => insertMarkdown('| 列一 | 列二 |\n| --- | --- |\n| 内容 | 内容 |')}>表格</button>
+              <button type="button" title="分割线" disabled={!isEditorReady || isRecoveryPending} onClick={() => insertMarkdown('---')}>分割线</button>
+              <button type="button" title="选择本地图片上传并插入" disabled={!isEditorReady || isRecoveryPending || isUploadingImage} onClick={() => imageInputRef.current?.click()}>插图</button>
+              <input
+                ref={imageInputRef}
+                type="file"
+                accept="image/webp,image/jpeg,image/png,image/gif"
+                multiple
+                hidden
+                onChange={(event) => {
+                  const selected = Array.from(event.target.files ?? []);
+                  event.target.value = '';
+                  if (selected.length > 0) {
+                    void uploadAndInsertImages(selected);
+                  }
+                }}
+              />
             </div>
           ) : null}
 
-          {pendingLocalRevision ? (
-            <div className="sc-studio-banner" role="status">
-              <div>
-                <strong>发现未提交的本地修改</strong>
-                <p>请先选择恢复本地修改或舍弃，确认后即可继续编辑。</p>
-              </div>
-              <div className="sc-studio-banner-actions">
-                <button className="sc-studio-publish-btn" type="button" onClick={restoreLocalRevision}>恢复修改</button>
-                <button className="sc-studio-ghost-btn" type="button" onClick={ignoreLocalRevision}>舍弃修改</button>
-              </div>
-            </div>
-          ) : null}
-
-          {error ? <p className="sc-studio-toast sc-studio-toast-error" role="alert">{error}</p> : null}
-          {!error && (message || autosaveRecoveryNotice) ? (
-            <p className="sc-studio-toast" role="status">{message ?? autosaveRecoveryNotice}</p>
-          ) : null}
-        </div>
-
-        <div className={`sc-studio-spread ${editorMode === 'split' ? 'sc-studio-spread-split' : ''}`}>
-          {editorMode !== 'preview' ? (
-            <div className="sc-studio-pane sc-studio-editor-pane">
-              <div className="sc-studio-frontmatter">
-                <input
-                  ref={titleInputRef}
-                  aria-label="Post title"
-                  className="sc-studio-title-input"
-                  placeholder={aboutMode ? '关于页标题' : '拟定篇名…'}
-                  value={form.title}
-                  disabled={isRecoveryPending}
-                  onChange={(event) => updateField('title', event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
-                      event.preventDefault();
-                      textareaRef.current?.focus();
-                    }
-                  }}
-                  required
-                />
-                <div className="sc-studio-meta-inputs">
-                  <label className="sc-studio-meta-field">
-                    <span className="sc-label sc-studio-meta-label">导语</span>
-                    <input
-                      ref={excerptInputRef}
-                      aria-label="Post excerpt"
-                      className="sc-studio-meta-input"
-                      placeholder="写一句简短题记或摘要（选填）"
-                      value={form.excerpt}
-                      disabled={isRecoveryPending}
-                      onChange={(event) => updateField('excerpt', event.target.value)}
-                    />
-                  </label>
-                  <label className="sc-studio-meta-field">
-                    <span className="sc-label sc-studio-meta-label">标签</span>
-                    <input
-                      ref={tagInputRef}
-                      className="sc-studio-meta-input"
-                      placeholder="以逗号或空格分隔，如：数学, 随笔"
-                      value={form.tagInput}
-                      disabled={isRecoveryPending}
-                      onChange={(event) => updateField('tagInput', event.target.value)}
-                    />
-                  </label>
-                </div>
-              </div>
-
-              <div className="sc-studio-toolbar" role="toolbar" aria-label="Markdown 快捷插入">
-                <div className="sc-studio-tool-group">
-                  <button type="button" title="二级标题" disabled={!isEditorReady || isRecoveryPending} onClick={() => wrapSelection('## ', '', '章节标题')}>H2</button>
-                  <button type="button" title="三级标题" disabled={!isEditorReady || isRecoveryPending} onClick={() => wrapSelection('### ', '', '小节标题')}>H3</button>
-                  <button type="button" title="加粗 (Ctrl+B)" disabled={!isEditorReady || isRecoveryPending} onClick={() => wrapSelection('**', '**', '加粗文字')}><strong>B</strong></button>
-                  <button type="button" title="斜体 (Ctrl+I)" disabled={!isEditorReady || isRecoveryPending} onClick={() => wrapSelection('*', '*', '斜体文字')}><em>I</em></button>
-                </div>
-                <span className="sc-studio-tool-sep" aria-hidden="true">·</span>
-                <div className="sc-studio-tool-group">
-                  <button type="button" title="行内代码" disabled={!isEditorReady || isRecoveryPending} onClick={() => wrapSelection('`', '`', 'code')}>&lt;/&gt;</button>
-                  <button type="button" title="代码块" disabled={!isEditorReady || isRecoveryPending} onClick={() => insertMarkdown('```ts\n// 在此输入代码\n```')}>代码</button>
-                  <button type="button" title="行内数学公式" disabled={!isEditorReady || isRecoveryPending} onClick={() => wrapSelection('$', '$', 'E = mc^2')}>$公式$</button>
-                  <button type="button" title="块级数学公式" disabled={!isEditorReady || isRecoveryPending} onClick={() => insertMarkdown('$$\n\\int_0^\\infty e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}\n$$')}>$$块$$</button>
-                </div>
-                <span className="sc-studio-tool-sep" aria-hidden="true">·</span>
-                <div className="sc-studio-tool-group">
-                  <button type="button" title="引用" disabled={!isEditorReady || isRecoveryPending} onClick={() => wrapSelection('> ', '', '引用内容')}>引用</button>
-                  <button type="button" title="提示块" disabled={!isEditorReady || isRecoveryPending} onClick={() => insertMarkdown('> [!TIP]\n> 在这里写一段提示或补充说明。')}>提示</button>
-                  <button type="button" title="链接 (Ctrl+K)" disabled={!isEditorReady || isRecoveryPending} onClick={() => wrapSelection('[', '](https://)', '链接文字')}>链接</button>
-                  <button type="button" title="表格" disabled={!isEditorReady || isRecoveryPending} onClick={() => insertMarkdown('| 列一 | 列二 |\n| --- | --- |\n| 内容 | 内容 |')}>表格</button>
-                  <button type="button" title="分割线" disabled={!isEditorReady || isRecoveryPending} onClick={() => insertMarkdown('---')}>—</button>
-                  <button type="button" title="上传本地图片并插入" disabled={!isEditorReady || isRecoveryPending || isUploadingImage} onClick={() => imageInputRef.current?.click()}>插图</button>
-                </div>
-                <input
-                  ref={imageInputRef}
-                  type="file"
-                  accept="image/webp,image/jpeg,image/png,image/gif"
-                  multiple
-                  hidden
-                  onChange={(event) => {
-                    const selected = Array.from(event.target.files ?? []);
-                    event.target.value = '';
-                    if (selected.length > 0) {
-                      void uploadAndInsertImages(selected);
-                    }
-                  }}
-                />
-              </div>
-
+          {editorMode === 'edit' || editorMode === 'split' ? (
+            <div className={editorMode === 'split' ? 'sc-writer-split' : 'sc-writer-editor-wrap'}>
               <textarea
                 ref={textareaRef}
-                className="sc-studio-textarea"
-                placeholder="在此落笔…… 支持 Markdown、$LaTeX$ 公式、Tab 缩进与回车续写列表，直接粘贴或拖入图片即可自动压缩上传。"
+                className="sc-writer-textarea"
+                placeholder="在此使用 Markdown 写作：支持 $LaTeX$ 公式、Tab 缩进、回车续写列表、粘贴/拖拽上传图片（Ctrl+S 暂存）。"
                 value={form.contentMarkdown}
                 disabled={isRecoveryPending}
                 onInput={(event) => updateField('contentMarkdown', event.currentTarget.value)}
@@ -1516,89 +1383,139 @@ export function PostEditor({ post, aboutMode = false }: PostEditorProps) {
                 onScroll={handleEditorScroll}
                 onDragOver={(event) => event.preventDefault()}
                 onDrop={handleDrop}
-                onPaste={handlePaste}
-                required
-              />
+              onPaste={handlePaste}
+              required
+            />
+            {editorMode === 'split' ? (
+              renderPreview(splitPreviewRef)
+            ) : null}
             </div>
-          ) : null}
-
-          {editorMode === 'split' ? (
-            <div className="sc-studio-pane sc-studio-preview-pane">
-              {renderPreview(splitPreviewRef, true)}
-            </div>
-          ) : null}
-
-          {editorMode === 'preview' ? (
-            <div className="sc-studio-pane sc-studio-preview-pane sc-studio-preview-full">
-              {renderPreview(previewRef, true)}
-            </div>
-          ) : null}
+          ) : (
+            renderPreview(previewRef)
+          )}
         </div>
+
       </div>
 
-      {settingsOpen ? (
-        <div className="sc-studio-drawer-overlay">
-          <button
-            className="sc-studio-drawer-backdrop"
-            type="button"
-            aria-label="关闭文章设置"
-            onClick={() => setSettingsOpen(false)}
-          ></button>
-          <aside className="sc-studio-drawer" role="dialog" aria-modal="true" aria-label="文章设置">
-            <header className="sc-studio-drawer-head">
-              <div>
-                <p className="sc-label">Colophon · 版权与设置</p>
-                <h2>文章设置</h2>
-              </div>
-              <button className="sc-studio-ghost-btn" type="button" onClick={() => setSettingsOpen(false)}>关闭</button>
-            </header>
+      <aside className="sc-writer-side">
+        <div className="sc-writer-card">
+          <h2 className="sc-writer-card-title">Settings<span>文章设置</span></h2>
+          <div className="sc-writer-fields">
+            <label className="sc-writer-field">
+              <span>标题</span>
+              <input
+                ref={titleInputRef}
+                aria-label="Post title"
+                className="sc-input sc-writer-control"
+                placeholder="输入文章标题"
+                value={form.title}
+                disabled={isRecoveryPending}
+                onChange={(event) => updateField('title', event.target.value)}
+                required
+              />
+            </label>
 
-            <div className="sc-studio-drawer-body">
-              {!aboutMode ? (
-                <label className="sc-studio-drawer-field">
-                  <span>发布时间</span>
-                  <input
-                    type="datetime-local"
-                    className="sc-input sc-writer-control"
-                    value={form.publishedAt}
-                    disabled={isRecoveryPending}
-                    onChange={(event) => updateField('publishedAt', event.target.value)}
-                  />
-                </label>
-              ) : null}
+            <label className="sc-writer-field">
+              <span>简介（用于列表摘要与 SEO）</span>
+              <input
+                ref={excerptInputRef}
+                aria-label="Post excerpt"
+                className="sc-input sc-writer-control"
+                placeholder="一句话概括文章内容（选填）"
+                value={form.excerpt}
+                disabled={isRecoveryPending}
+                onChange={(event) => updateField('excerpt', event.target.value)}
+              />
+            </label>
 
-              <label className="sc-writer-compress-option">
+            <label className="sc-writer-field">
+              <span>标签（逗号或空格分隔）</span>
+              <input
+                ref={tagInputRef}
+                className="sc-input sc-writer-control"
+                placeholder="例如：随笔, 技术, 读书"
+                value={form.tagInput}
+                disabled={isRecoveryPending}
+                onChange={(event) => updateField('tagInput', event.target.value)}
+              />
+            </label>
+
+            {!aboutMode ? (
+              <label className="sc-writer-field">
+                <span>发布时间</span>
                 <input
-                  type="checkbox"
-                  checked={compressUploads}
-                  onChange={(event) => setCompressUploads(event.target.checked)}
+                  type="datetime-local"
+                  className="sc-input sc-writer-control"
+                  value={form.publishedAt}
+                  disabled={isRecoveryPending}
+                  onChange={(event) => updateField('publishedAt', event.target.value)}
                 />
-                <span>上传前自动压缩大图（转 WebP，保留 GIF 动图）</span>
               </label>
+            ) : null}
 
-              <p className="sc-writer-note">{storageHintText}</p>
-              <p className="sc-writer-note">
-                快捷键：Ctrl+B 加粗 · Ctrl+I 斜体 · Ctrl+K 链接 · Ctrl+S 立即暂存 · Tab 缩进。
-              </p>
-
-              {isExisting ? (
-                <div className="sc-studio-drawer-danger">
-                  <h3>纸页整理</h3>
-                  <p className="sc-writer-note">永久删除本文及其不再被引用的私有图片，删除后无法恢复。</p>
-                  <button
-                    className="sc-button sc-button-danger sc-writer-secondary-action disabled:opacity-60"
-                    disabled={isSubmitting}
-                    onClick={deletePost}
-                    type="button"
-                  >
-                    删除文章
-                  </button>
-                </div>
-              ) : null}
-            </div>
-          </aside>
+            <label className="sc-writer-compress-option">
+              <input
+                type="checkbox"
+                checked={compressUploads}
+                onChange={(event) => setCompressUploads(event.target.checked)}
+              />
+              <span>上传前自动压缩大图（转 WebP）</span>
+            </label>
+          </div>
         </div>
-      ) : null}
+
+        <div className="sc-writer-card">
+          <h2 className="sc-writer-card-title">Publish<span>收录</span></h2>
+          <div className="sc-writer-fields">
+            <div className="sc-writer-publish-actions">
+              {!isExisting ? (
+                <button
+                  className="sc-button sc-button-secondary sc-writer-secondary-action disabled:opacity-60"
+                  disabled={isBusy || !isEditorReady || isRecoveryPending}
+                  onClick={saveTemporaryPaper}
+                  type="button"
+                >
+                  暂存
+                </button>
+              ) : null}
+              <button
+                className="sc-button sc-button-primary sc-writer-primary-action disabled:opacity-60"
+                disabled={!isEditorReady || isBusy || isCleanExistingPost || isRecoveryPending}
+                onClick={collectPost}
+                type="button"
+              >
+                {primaryButtonText()}
+              </button>
+            </div>
+
+            {error ? <p className="sc-field-error sc-writer-error">{error}</p> : null}
+            {message ? (
+              <p className="sc-writer-message" role="status">
+                <span>{message}</span>
+              </p>
+            ) : null}
+            {!isRecoveryPending && autosaveStatusText ? <p className="sc-writer-note">{autosaveStatusText}</p> : null}
+            <p className="sc-writer-note">
+              {storageHintText}
+            </p>
+          </div>
+        </div>
+
+        {isExisting ? (
+          <div className="sc-writer-danger">
+            <h2>Housekeeping<span>纸页整理</span></h2>
+            <button
+              className="sc-button sc-button-danger sc-writer-secondary-action disabled:opacity-60"
+              disabled={isSubmitting}
+              onClick={deletePost}
+              type="button"
+            >
+              删除文章
+            </button>
+          </div>
+        ) : null}
+      </aside>
+      </div>
     </form>
   );
 }

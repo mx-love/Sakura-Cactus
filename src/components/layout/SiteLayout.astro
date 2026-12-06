@@ -22,7 +22,6 @@ interface Props {
   preconnectOrigins?: string[];
   showHeader?: boolean;
   showFooter?: boolean;
-  disableAtmosphere?: boolean;
   /** Current list page, shown in the masthead issue strip as "Page 02 / 04". */
   folio?: { current: number; total: number };
 }
@@ -41,7 +40,6 @@ const {
   preconnectOrigins = [],
   showHeader = true,
   showFooter = showHeader,
-  disableAtmosphere = false,
   folio
 } = Astro.props;
 
@@ -149,7 +147,6 @@ const safePreconnectOrigins = [...new Set(preconnectOrigins)]
         const controller = {
           initialize: initializeTheme,
           apply: applyPreference,
-          applyWithTransition: applyPreferenceWithTransition,
           sync: syncThemeControls
         };
         window.__scThemeController = controller;
@@ -371,7 +368,7 @@ const safePreconnectOrigins = [...new Set(preconnectOrigins)]
         observer.observe(document.body, { childList: true, subtree: true });
       })();
     </script>
-    {siteSettings.atmosphereEnabled && !disableAtmosphere ? (
+    {siteSettings.atmosphereEnabled ? (
       <script>
         import { bindSakuraAtmosphere } from '@/lib/sakura-petals';
 
