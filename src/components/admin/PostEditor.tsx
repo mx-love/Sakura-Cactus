@@ -1288,15 +1288,19 @@ export function PostEditor({ post, aboutMode = false }: PostEditorProps) {
   }
 
   const liveStats = estimateEditorStats(form.contentMarkdown);
+  const formattedLiveWords = new Intl.NumberFormat('zh-CN').format(liveStats.words);
 
   return (
     <form className={`sc-studio sc-studio-mode-${editorMode}`} onSubmit={(event) => event.preventDefault()}>
-      <header className="sc-studio-bar">
-        <div className="sc-studio-bar-left">
-          <a className="sc-studio-back" href={aboutMode ? '/about' : '/articles'}>
-            {aboutMode ? '← 关于' : '← 文章'}
-          </a>
-          <span className="sc-studio-divider" aria-hidden="true"></span>
+      <div className="sc-studio-frame">
+        <header className="sc-studio-masthead">
+          <div className="sc-studio-masthead-left">
+            <a className="sc-studio-back sc-draw-link" href={aboutMode ? '/about' : '/articles'}>
+              {aboutMode ? '← 返回关于' : '← 返回文章'}
+            </a>
+            <span className="sc-studio-brand" aria-hidden="true">Manuscript</span>
+          </div>
+
           <div className="sc-studio-modes" role="tablist" aria-label="视图模式">
             <button
               className={`sc-studio-mode-btn ${editorMode === 'edit' ? 'is-active' : ''}`}
@@ -1326,66 +1330,62 @@ export function PostEditor({ post, aboutMode = false }: PostEditorProps) {
               预览
             </button>
           </div>
-        </div>
 
-        <div className="sc-studio-bar-center">
-          {liveStats.words > 0 ? (
-            <span className="sc-studio-stat">
-              {new Intl.NumberFormat('zh-CN').format(liveStats.words)} 字 · 约 {liveStats.minutes} 分钟
-            </span>
-          ) : (
-            <span className="sc-studio-stat">{aboutMode ? 'About · 关于页' : isExisting ? '修订稿' : '新稿件'}</span>
-          )}
-          {!isRecoveryPending && autosaveStatusText ? (
-            <span className="sc-studio-stat sc-studio-stat-muted">· {autosaveStatusText}</span>
-          ) : null}
-          {isRenderingPreview ? <span className="sc-studio-stat sc-studio-stat-muted">· 渲染中…</span> : null}
-          {isUploadingImage ? <span className="sc-studio-stat sc-studio-stat-accent">· 上传图片中…</span> : null}
-        </div>
-
-        <div className="sc-studio-bar-right">
-          <button
-            className="sc-studio-icon-btn"
-            type="button"
-            title="切换白昼 / 夜间纸页"
-            aria-label="切换白昼或夜间纸页"
-            onClick={toggleStudioTheme}
-          >
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="4" />
-              <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42" />
-            </svg>
-          </button>
-          <button
-            className={`sc-studio-ghost-btn ${settingsOpen ? 'is-active' : ''}`}
-            type="button"
-            aria-expanded={settingsOpen}
-            onClick={() => setSettingsOpen((prev) => !prev)}
-          >
-            设置
-          </button>
-          {!isExisting ? (
+          <div className="sc-studio-masthead-right">
             <button
-              className="sc-studio-ghost-btn"
-              disabled={isBusy || !isEditorReady || isRecoveryPending}
-              onClick={saveTemporaryPaper}
+              className="sc-studio-icon-btn"
+              type="button"
+              title="切换白昼 / 夜间纸页"
+              aria-label="切换白昼或夜间纸页"
+              onClick={toggleStudioTheme}
+            >
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42" />
+              </svg>
+            </button>
+            <button
+              className={`sc-studio-ghost-btn ${settingsOpen ? 'is-active' : ''}`}
+              type="button"
+              aria-expanded={settingsOpen}
+              onClick={() => setSettingsOpen((prev) => !prev)}
+            >
+              设置
+            </button>
+            {!isExisting ? (
+              <button
+                className="sc-studio-ghost-btn"
+                disabled={isBusy || !isEditorReady || isRecoveryPending}
+                onClick={saveTemporaryPaper}
+                type="button"
+              >
+                暂存
+              </button>
+            ) : null}
+            <button
+              className="sc-studio-publish-btn"
+              disabled={!isEditorReady || isBusy || isCleanExistingPost || isRecoveryPending}
+              onClick={collectPost}
               type="button"
             >
-              暂存
+              {primaryButtonText()}
             </button>
-          ) : null}
-          <button
-            className="sc-studio-publish-btn"
-            disabled={!isEditorReady || isBusy || isCleanExistingPost || isRecoveryPending}
-            onClick={collectPost}
-            type="button"
-          >
-            {primaryButtonText()}
-          </button>
-        </div>
-      </header>
+          </div>
+        </header>
 
-      <div className="sc-studio-stage">
+        <div className="sc-studio-strip sc-label">
+          <span>{aboutMode ? 'ABOUT · 关于页校样' : isExisting ? 'REVISION · 修订稿件' : 'NEW ISSUE · 新稿件'}</span>
+          <span className="sc-studio-strip-mid">
+            {liveStats.words > 0 ? `${formattedLiveWords} 字 · 约 ${liveStats.minutes} 分钟` : '静候落笔'}
+            {!isRecoveryPending && autosaveStatusText ? ` · ${autosaveStatusText}` : ''}
+            {isRenderingPreview ? ' · 排版预览中…' : ''}
+            {isUploadingImage ? ' · 上传图片中…' : ''}
+          </span>
+          <span className="sc-studio-strip-right">
+            {form.publishedAt ? form.publishedAt.slice(0, 10).replaceAll('-', '.') : 'DRAFT'}
+          </span>
+        </div>
+
         <div className="sc-studio-alerts">
           {temporaryPaper ? (
             <div className="sc-studio-banner" role="status">
@@ -1419,18 +1419,15 @@ export function PostEditor({ post, aboutMode = false }: PostEditorProps) {
           ) : null}
         </div>
 
-        <div className={`sc-studio-sheet ${editorMode === 'split' ? 'sc-studio-sheet-split' : ''}`}>
+        <div className={`sc-studio-spread ${editorMode === 'split' ? 'sc-studio-spread-split' : ''}`}>
           {editorMode !== 'preview' ? (
             <div className="sc-studio-pane sc-studio-editor-pane">
               <div className="sc-studio-frontmatter">
-                <p className="sc-label sc-studio-eyebrow">
-                  {aboutMode ? 'ABOUT · 关于页' : isExisting ? 'MANUSCRIPT · 修订稿' : 'MANUSCRIPT · 新稿件'}
-                </p>
                 <input
                   ref={titleInputRef}
                   aria-label="Post title"
                   className="sc-studio-title-input"
-                  placeholder={aboutMode ? '关于页标题' : '在这里写下文章标题…'}
+                  placeholder={aboutMode ? '关于页标题' : '拟定篇名…'}
                   value={form.title}
                   disabled={isRecoveryPending}
                   onChange={(event) => updateField('title', event.target.value)}
@@ -1444,26 +1441,26 @@ export function PostEditor({ post, aboutMode = false }: PostEditorProps) {
                 />
                 <div className="sc-studio-meta-inputs">
                   <label className="sc-studio-meta-field">
-                    <span className="sc-studio-meta-prefix" aria-hidden="true">#</span>
-                    <input
-                      ref={tagInputRef}
-                      className="sc-studio-meta-input"
-                      placeholder="添加标签（逗号或空格分隔，如：数学, 随笔）"
-                      value={form.tagInput}
-                      disabled={isRecoveryPending}
-                      onChange={(event) => updateField('tagInput', event.target.value)}
-                    />
-                  </label>
-                  <label className="sc-studio-meta-field">
-                    <span className="sc-studio-meta-prefix" aria-hidden="true">引</span>
+                    <span className="sc-label sc-studio-meta-label">导语</span>
                     <input
                       ref={excerptInputRef}
                       aria-label="Post excerpt"
                       className="sc-studio-meta-input"
-                      placeholder="写一句简短导语，用于列表摘要与 SEO（选填）"
+                      placeholder="写一句简短题记或摘要（选填）"
                       value={form.excerpt}
                       disabled={isRecoveryPending}
                       onChange={(event) => updateField('excerpt', event.target.value)}
+                    />
+                  </label>
+                  <label className="sc-studio-meta-field">
+                    <span className="sc-label sc-studio-meta-label">标签</span>
+                    <input
+                      ref={tagInputRef}
+                      className="sc-studio-meta-input"
+                      placeholder="以逗号或空格分隔，如：数学, 随笔"
+                      value={form.tagInput}
+                      disabled={isRecoveryPending}
+                      onChange={(event) => updateField('tagInput', event.target.value)}
                     />
                   </label>
                 </div>
@@ -1476,14 +1473,14 @@ export function PostEditor({ post, aboutMode = false }: PostEditorProps) {
                   <button type="button" title="加粗 (Ctrl+B)" disabled={!isEditorReady || isRecoveryPending} onClick={() => wrapSelection('**', '**', '加粗文字')}><strong>B</strong></button>
                   <button type="button" title="斜体 (Ctrl+I)" disabled={!isEditorReady || isRecoveryPending} onClick={() => wrapSelection('*', '*', '斜体文字')}><em>I</em></button>
                 </div>
-                <span className="sc-studio-tool-sep" aria-hidden="true"></span>
+                <span className="sc-studio-tool-sep" aria-hidden="true">·</span>
                 <div className="sc-studio-tool-group">
                   <button type="button" title="行内代码" disabled={!isEditorReady || isRecoveryPending} onClick={() => wrapSelection('`', '`', 'code')}>&lt;/&gt;</button>
                   <button type="button" title="代码块" disabled={!isEditorReady || isRecoveryPending} onClick={() => insertMarkdown('```ts\n// 在此输入代码\n```')}>代码</button>
                   <button type="button" title="行内数学公式" disabled={!isEditorReady || isRecoveryPending} onClick={() => wrapSelection('$', '$', 'E = mc^2')}>$公式$</button>
                   <button type="button" title="块级数学公式" disabled={!isEditorReady || isRecoveryPending} onClick={() => insertMarkdown('$$\n\\int_0^\\infty e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}\n$$')}>$$块$$</button>
                 </div>
-                <span className="sc-studio-tool-sep" aria-hidden="true"></span>
+                <span className="sc-studio-tool-sep" aria-hidden="true">·</span>
                 <div className="sc-studio-tool-group">
                   <button type="button" title="引用" disabled={!isEditorReady || isRecoveryPending} onClick={() => wrapSelection('> ', '', '引用内容')}>引用</button>
                   <button type="button" title="提示块" disabled={!isEditorReady || isRecoveryPending} onClick={() => insertMarkdown('> [!TIP]\n> 在这里写一段提示或补充说明。')}>提示</button>
@@ -1511,7 +1508,7 @@ export function PostEditor({ post, aboutMode = false }: PostEditorProps) {
               <textarea
                 ref={textareaRef}
                 className="sc-studio-textarea"
-                placeholder="从这里开始写正文… 支持 Markdown、$LaTeX$ 数学公式、Tab 缩进、回车续写列表，直接粘贴或拖入图片即可自动压缩上传。"
+                placeholder="在此落笔…… 支持 Markdown、$LaTeX$ 公式、Tab 缩进与回车续写列表，直接粘贴或拖入图片即可自动压缩上传。"
                 value={form.contentMarkdown}
                 disabled={isRecoveryPending}
                 onInput={(event) => updateField('contentMarkdown', event.currentTarget.value)}
@@ -1550,7 +1547,7 @@ export function PostEditor({ post, aboutMode = false }: PostEditorProps) {
           <aside className="sc-studio-drawer" role="dialog" aria-modal="true" aria-label="文章设置">
             <header className="sc-studio-drawer-head">
               <div>
-                <p className="sc-label">Settings</p>
+                <p className="sc-label">Colophon · 版权与设置</p>
                 <h2>文章设置</h2>
               </div>
               <button className="sc-studio-ghost-btn" type="button" onClick={() => setSettingsOpen(false)}>关闭</button>
