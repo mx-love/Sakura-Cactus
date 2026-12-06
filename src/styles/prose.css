@@ -671,3 +671,78 @@ a.sc-image-fallback:hover {
   height: 1px;
   background: var(--color-border-strong);
 }
+
+/* Lightweight client-side syntax highlighting tokens (light & dark editorial ink). */
+.sc-tok-comment {
+  color: #93868b;
+  font-style: italic;
+}
+
+.sc-tok-keyword {
+  color: #b4476e;
+  font-weight: 500;
+}
+
+.sc-tok-string {
+  color: #3d755e;
+}
+
+.sc-tok-number {
+  color: #a86425;
+}
+
+.sc-tok-literal {
+  color: #7c4d9b;
+}
+
+.sc-tok-function {
+  color: #366494;
+}
+
+.sc-tok-tag {
+  color: #b4476e;
+}
+
+.sc-tok-attr {
+  color: #8f5c2d;
+}
+
+.sc-tok-operator {
+  color: #6b5e63;
+}
+
+:root[data-theme="dark"] .sc-tok-comment {
+  color: #6e7b72;
+}
+
+:root[data-theme="dark"] .sc-tok-keyword {
+  color: #d69bb0;
+}
+
+:root[data-theme="dark"] .sc-tok-string {
+  color: #8fbe98;
+}
+
+:root[data-theme="dark"] .sc-tok-number {
+  color: #d5b47c;
+}
+
+:root[data-theme="dark"] .sc-tok-literal {
+  color: #b5a3d6;
+}
+
+:root[data-theme="dark"] .sc-tok-function {
+  color: #8eb8d0;
+}
+
+:root[data-theme="dark"] .sc-tok-tag {
+  color: #d69bb0;
+}
+
+:root[data-theme="dark"] .sc-tok-attr {
+  color: #c9b282;
+}
+
+:root[data-theme="dark"] .sc-tok-operator {
+  color: #99a69d;
+}

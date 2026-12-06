@@ -26,7 +26,8 @@
     "test:data:fixtures": "node --experimental-transform-types --experimental-loader ./scripts/test-alias-loader.mjs scripts/data-portability.test.ts --fixtures",
     "test:data:fixtures:verify": "node --experimental-transform-types --experimental-loader ./scripts/test-alias-loader.mjs scripts/data-portability.test.ts --verify-fixtures",
     "test:d1-config": "node scripts/d1-test-config.test.mjs",
-    "test:d1": "node scripts/d1-runtime-migration.test.mjs"
+    "test:d1": "node scripts/d1-runtime-migration.test.mjs",
+    "test:upgrade": "node --experimental-transform-types --experimental-loader ./scripts/test-alias-loader.mjs scripts/upgrade-features.test.ts"
   },
   "dependencies": {
     "@astrojs/cloudflare": "13.5.2",

@@ -104,6 +104,22 @@ const settingsJson = JSON.stringify(settings).replaceAll('<', '\\u003c');
               </div>
               <a class="sc-settings-link" href="/settings/data">管理</a>
             </article>
+
+            <article class="sc-settings-compact-row">
+              <div>
+                <h3>标签管理</h3>
+                <p>重命名标签、合并重复标签或清理未引用的空标签。</p>
+              </div>
+              <a class="sc-settings-link" href="/settings/tags">管理</a>
+            </article>
+
+            <article class="sc-settings-compact-row">
+              <div>
+                <h3>运行状态</h3>
+                <p>查看 D1/R2 绑定状态、资源统计、最近维护记录与安全配置自检。</p>
+              </div>
+              <a class="sc-settings-link" href="/settings/status">查看</a>
+            </article>
           </div>
 
           <div class="sc-settings-savebar">
@@ -117,135 +133,8 @@ const settingsJson = JSON.stringify(settings).replaceAll('<', '\\u003c');
 
   <script id="sc-settings-data" type="application/json" set:html={settingsJson} is:inline></script>
   <script>
-    // @ts-nocheck -- legacy inline DOM script; tracked for extraction in docs/SECURITY_AUDIT_REPORT.md.
-    const message = document.getElementById('settings-message');
-    const saveButton = document.getElementById('settings-save-button');
-    const cleanupButton = document.getElementById('cleanup-assets-button');
-    const friendHealthEnabled = document.getElementById('friend-health-enabled');
-    const friendHealthCheckButton = document.getElementById('friend-health-check-button');
+    import { bindSettingsPage } from '@/lib/settings-client';
 
-    function setMessage(text, isError = false) {
-      if (!message) {
-        return;
-      }
-
-      message.textContent = text;
-      message.dataset.state = isError ? 'error' : 'success';
-    }
-
-    function fieldValue(id) {
-      const field = document.getElementById(id);
-      return field && 'value' in field ? field.value : '';
-    }
-
-    function checkedValue(id) {
-      const field = document.getElementById(id);
-      return field instanceof HTMLInputElement ? field.checked : false;
-    }
-
-    function syncFriendHealthCheckButton() {
-      if (friendHealthEnabled instanceof HTMLInputElement && friendHealthCheckButton instanceof HTMLButtonElement) {
-        friendHealthCheckButton.disabled = !friendHealthEnabled.checked;
-      }
-    }
-
-    async function readError(response, fallback) {
-      const payload = await response.json().catch(() => null);
-      return payload?.error?.message || fallback;
-    }
-
-    saveButton?.addEventListener('click', async () => {
-      saveButton.disabled = true;
-      saveButton.textContent = '保存中...';
-      setMessage('');
-
-      try {
-        const response = await fetch('/api/admin/settings', {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          credentials: 'same-origin',
-          body: JSON.stringify({
-            friendApplyEnabled: checkedValue('friend-apply-enabled'),
-            friendHealthEnabled: checkedValue('friend-health-enabled'),
-            commentEnabled: checkedValue('comment-enabled'),
-            viewCountEnabled: checkedValue('view-count-enabled'),
-            faviconUrl: fieldValue('favicon-url')
-          })
-        });
-
-        if (!response.ok) {
-          throw new Error(await readError(response, '保存失败。'));
-        }
-
-        setMessage('已保存');
-      } catch (error) {
-        setMessage(error instanceof Error ? error.message : '保存失败。', true);
-      } finally {
-        saveButton.disabled = false;
-        saveButton.textContent = '保存设置';
-      }
-    });
-
-    friendHealthEnabled?.addEventListener('change', syncFriendHealthCheckButton);
-    syncFriendHealthCheckButton();
-
-    friendHealthCheckButton?.addEventListener('click', async (event) => {
-      const button = event.currentTarget;
-
-      if (!(button instanceof HTMLButtonElement)) {
-        return;
-      }
-
-      button.disabled = true;
-      button.textContent = '检查中...';
-      setMessage('');
-
-      try {
-        const response = await fetch('/api/admin/friends/check-health', {
-          method: 'POST',
-          credentials: 'same-origin'
-        });
-
-        if (!response.ok) {
-          throw new Error(await readError(response, '检查失败。'));
-        }
-
-        const payload = await response.json();
-        const stats = payload.data.stats;
-        setMessage(`已检查 ${stats.scanned} 个：正常 ${stats.ok}，受限 ${stats.warning}，不可达 ${stats.down}。`);
-      } catch (error) {
-        setMessage(error instanceof Error ? error.message : '检查失败。', true);
-      } finally {
-        button.textContent = '立即检查';
-        syncFriendHealthCheckButton();
-      }
-    });
-
-    cleanupButton?.addEventListener('click', async () => {
-      cleanupButton.disabled = true;
-      cleanupButton.textContent = '清理中...';
-      setMessage('');
-
-      try {
-        const response = await fetch('/api/admin/maintenance/cleanup-assets', {
-          method: 'POST',
-          credentials: 'same-origin'
-        });
-
-        if (!response.ok) {
-          throw new Error(await readError(response, '清理失败。'));
-        }
-
-        const payload = await response.json();
-        setMessage(`已清理 ${payload.data.stats.deleted} 个，失败 ${payload.data.stats.failed} 个。`);
-      } catch (error) {
-        setMessage(error instanceof Error ? error.message : '清理失败。', true);
-      } finally {
-        cleanupButton.disabled = false;
-        cleanupButton.textContent = '清理过期图片';
-      }
-    });
+    bindSettingsPage();
   </script>
 </SiteLayout>

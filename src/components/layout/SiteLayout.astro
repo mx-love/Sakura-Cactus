@@ -153,6 +153,42 @@ const safePreconnectOrigins = [...new Set(preconnectOrigins)]
 
         initializeTheme();
 
+        function applyPreferenceWithTransition(value, originEvent) {
+          const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          const nextTheme = resolveTheme(normalizePreference(value));
+          const currentTheme = document.documentElement.dataset.theme;
+
+          if (
+            reducedMotion ||
+            nextTheme === currentTheme ||
+            typeof document.startViewTransition !== 'function'
+          ) {
+            applyPreference(value, true);
+            return;
+          }
+
+          const root = document.documentElement;
+          const x = originEvent && typeof originEvent.clientX === 'number' ? originEvent.clientX : window.innerWidth / 2;
+          const y = originEvent && typeof originEvent.clientY === 'number' ? originEvent.clientY : window.innerHeight - 40;
+          const endRadius = Math.hypot(
+            Math.max(x, window.innerWidth - x),
+            Math.max(y, window.innerHeight - y)
+          );
+
+          root.style.setProperty('--sc-theme-reveal-x', `${x}px`);
+          root.style.setProperty('--sc-theme-reveal-y', `${y}px`);
+          root.style.setProperty('--sc-theme-reveal-r', `${Math.ceil(endRadius)}px`);
+          root.classList.add('sc-theme-transitioning');
+
+          const transition = document.startViewTransition(() => {
+            applyPreference(value, true);
+          });
+
+          transition.finished.finally(() => {
+            root.classList.remove('sc-theme-transitioning');
+          });
+        }
+
         document.addEventListener('DOMContentLoaded', syncThemeControls, { once: true });
         document.addEventListener('click', (event) => {
           const target = event.target;
@@ -162,7 +198,7 @@ const safePreconnectOrigins = [...new Set(preconnectOrigins)]
             return;
           }
 
-          applyPreference(control.dataset.themeValue, true);
+          applyPreferenceWithTransition(control.dataset.themeValue, event);
         });
 
         media.addEventListener('change', () => {

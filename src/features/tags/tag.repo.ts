@@ -194,3 +194,72 @@ export async function listLatestPublicPostsForTags(db: D1Database, now: string):
     .all<PublicTagLatestPostRow>();
   return result.results ?? [];
 }
+
+export interface AdminTagSummary extends TagRow {
+  post_count: number;
+}
+
+export async function findTagById(db: D1Database, id: string): Promise<TagRow | null> {
+  return db
+    .prepare('SELECT id, name, slug, color, created_at, updated_at FROM tags WHERE id = ? LIMIT 1')
+    .bind(id)
+    .first<TagRow>();
+}
+
+export async function listAdminTags(db: D1Database): Promise<AdminTagSummary[]> {
+  const result = await db
+    .prepare(
+      `SELECT tags.id, tags.name, tags.slug, tags.color, tags.created_at, tags.updated_at,
+        COUNT(post_tags.post_id) AS post_count
+       FROM tags
+       LEFT JOIN post_tags ON post_tags.tag_id = tags.id
+       GROUP BY tags.id
+       ORDER BY post_count DESC, tags.name ASC`
+    )
+    .all<AdminTagSummary>();
+  return result.results ?? [];
+}
+
+export async function updateTagNameAndSlug(db: D1Database, id: string, name: string, slug: string): Promise<TagRow | null> {
+  const now = nowIso();
+  await db
+    .prepare('UPDATE tags SET name = ?, slug = ?, updated_at = ? WHERE id = ?')
+    .bind(name, slug, now, id)
+    .run();
+  return findTagById(db, id);
+}
+
+export async function mergeTagsInDb(db: D1Database, sourceId: string, targetId: string): Promise<void> {
+  const now = nowIso();
+  await db.batch([
+    db
+      .prepare('INSERT OR IGNORE INTO post_tags (post_id, tag_id) SELECT post_id, ? FROM post_tags WHERE tag_id = ?')
+      .bind(targetId, sourceId),
+    db.prepare('DELETE FROM post_tags WHERE tag_id = ?').bind(sourceId),
+    db.prepare('DELETE FROM tags WHERE id = ?').bind(sourceId),
+    db.prepare('UPDATE tags SET updated_at = ? WHERE id = ?').bind(now, targetId)
+  ]);
+}
+
+export async function deleteTagById(db: D1Database, id: string): Promise<void> {
+  await db.batch([
+    db.prepare('DELETE FROM post_tags WHERE tag_id = ?').bind(id),
+    db.prepare('DELETE FROM tags WHERE id = ?').bind(id)
+  ]);
+}
+
+export async function deleteUnusedTags(db: D1Database): Promise<number> {
+  const unused = await db
+    .prepare(
+      `SELECT tags.id FROM tags
+       LEFT JOIN post_tags ON post_tags.tag_id = tags.id
+       WHERE post_tags.post_id IS NULL`
+    )
+    .all<{ id: string }>();
+
+  const ids = (unused.results ?? []).map((row) => row.id);
+  if (ids.length === 0) return 0;
+
+  await db.batch(ids.map((id) => db.prepare('DELETE FROM tags WHERE id = ?').bind(id)));
+  return ids.length;
+}

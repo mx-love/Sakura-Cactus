@@ -1,5 +1,11 @@
-const WALINE_SCRIPT_URL = 'https://unpkg.com/@waline/client@3.16.2/dist/waline.js';
-const WALINE_STYLE_URL = 'https://unpkg.com/@waline/client@3.16.2/dist/waline.css';
+const WALINE_SCRIPT_URLS = [
+  'https://cdn.jsdelivr.net/npm/@waline/client@3.16.2/dist/waline.js',
+  'https://unpkg.com/@waline/client@3.16.2/dist/waline.js'
+] as const;
+const WALINE_STYLE_URLS = [
+  'https://cdn.jsdelivr.net/npm/@waline/client@3.16.2/dist/waline.css',
+  'https://unpkg.com/@waline/client@3.16.2/dist/waline.css'
+] as const;
 const WALINE_STYLE_ID = 'sakura-waline-styles';
 
 interface WalineInstance {
@@ -32,12 +38,13 @@ function loadWalineStyles(): Promise<void> {
   const pendingRequest = stylesheetRequests.get(link);
   if (pendingRequest) return pendingRequest;
 
+  const styleUrl = WALINE_STYLE_URLS[failedModuleLoads % WALINE_STYLE_URLS.length];
   const stylesheetPromise = new Promise<void>((resolve, reject) => {
     link.id = WALINE_STYLE_ID;
     link.rel = 'stylesheet';
-    link.href = WALINE_STYLE_URL;
+    link.href = styleUrl;
 
-    const timeout = window.setTimeout(() => finish(new Error('Waline stylesheet timed out.')), 20_000);
+    const timeout = window.setTimeout(() => finish(new Error('Waline stylesheet timed out.')), 15_000);
 
     function finish(error?: Error): void {
       window.clearTimeout(timeout);
@@ -74,7 +81,8 @@ function loadWalineStyles(): Promise<void> {
 
 function loadWalineModule(): Promise<WalineClient> {
   if (!clientPromise) {
-    const scriptUrl = failedModuleLoads ? `${WALINE_SCRIPT_URL}?retry=${failedModuleLoads}` : WALINE_SCRIPT_URL;
+    const baseUrl = WALINE_SCRIPT_URLS[failedModuleLoads % WALINE_SCRIPT_URLS.length];
+    const scriptUrl = failedModuleLoads ? `${baseUrl}?retry=${failedModuleLoads}` : baseUrl;
     clientLoaded = false;
 
     const request = import(/* @vite-ignore */ scriptUrl)
@@ -114,7 +122,7 @@ async function loadWalineClient(): Promise<WalineClient> {
             clientPromise = undefined;
           }
           reject(new Error('Waline client timed out.'));
-        }, 20_000);
+        }, 15_000);
       })
     ]);
   } finally {

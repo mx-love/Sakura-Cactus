@@ -982,3 +982,68 @@ a.sc-month-tag:is(:hover, :focus-visible) {
     transform: translateY(0);
   }
 }
+
+/* ---------- Atmosphere petals, theme reveal & subtle image polish ---------- */
+
+.sc-atmosphere-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+}
+
+.sc-atmosphere-button[aria-pressed="true"] {
+  color: var(--color-primary);
+}
+
+.sc-lead-plate,
+.sc-index-plate {
+  overflow: hidden;
+}
+
+.sc-home-empty-cover {
+  position: relative;
+  background-image:
+    radial-gradient(circle at 22% 28%, color-mix(in srgb, var(--color-primary) 11%, transparent) 0, transparent 58%),
+    radial-gradient(circle at 78% 74%, color-mix(in srgb, var(--color-accent-green) 11%, transparent) 0, transparent 54%),
+    linear-gradient(135deg, color-mix(in srgb, var(--color-border) 38%, transparent) 0%, transparent 65%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sc-lead-plate img,
+  .sc-index-plate img {
+    transition:
+      opacity 220ms ease,
+      transform 460ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .sc-lead-plate:hover img,
+  .sc-index-plate:hover img {
+    transform: scale(1.028);
+  }
+
+  html.sc-theme-transitioning::view-transition-old(root),
+  html.sc-theme-transitioning::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  html.sc-theme-transitioning::view-transition-old(root) {
+    z-index: 1;
+  }
+
+  html.sc-theme-transitioning::view-transition-new(root) {
+    z-index: 2;
+    animation: sc-theme-radial-reveal 440ms cubic-bezier(0.22, 0.82, 0.25, 1) both;
+  }
+}
+
+@keyframes sc-theme-radial-reveal {
+  from {
+    clip-path: circle(0px at var(--sc-theme-reveal-x, 50%) var(--sc-theme-reveal-y, 92%));
+  }
+
+  to {
+    clip-path: circle(var(--sc-theme-reveal-r, 150vmax) at var(--sc-theme-reveal-x, 50%) var(--sc-theme-reveal-y, 92%));
+  }
+}

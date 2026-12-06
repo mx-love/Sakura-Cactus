@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { AssetRow } from '@/features/assets/asset.types';
 import { extractAssetTokens, renderMarkdown } from '@/features/posts/post.renderer';
 import type { PostRow } from '@/features/posts/post.types';
+import { compressImageForUpload, formatCompressionSummary, type ImageCompressionResult } from '@/lib/image-compress';
 import { bindCodeCopyControls } from '@/lib/prose-controls';
 import { createEditorLeaveGuard, type EditorLeaveGuard } from '@/lib/editor-leave-guard';
 import {
@@ -130,12 +131,25 @@ function isImageUrl(value: string): boolean {
   }
 }
 
+function estimateEditorStats(markdown: string): { words: number; minutes: number } {
+  const plain = markdown
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/[#>*_`~|-]/g, ' ');
+  const cjkCount = (plain.match(/[\u4E00-\u9FFF\u3400-\u4DBF]/g) ?? []).length;
+  const latinCount = (plain.replace(/[\u4E00-\u9FFF\u3400-\u4DBF]/g, ' ').match(/[A-Za-z0-9_]+/g) ?? []).length;
+  const words = cjkCount + latinCount;
+  return { words, minutes: words > 0 ? Math.max(1, Math.ceil(words / 300)) : 0 };
+}
+
 export function PostEditor({ post, aboutMode = false }: PostEditorProps) {
   const [form, setForm] = useState<PostFormState>(() => postToState(post));
   const titleInputRef = useRef<HTMLInputElement | null>(null);
   const excerptInputRef = useRef<HTMLInputElement | null>(null);
   const tagInputRef = useRef<HTMLInputElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
   const previewRef = useRef<HTMLDivElement | null>(null);
   const splitPreviewRef = useRef<HTMLDivElement | null>(null);
   const sessionUploadedTokensRef = useRef<Set<string>>(new Set());
@@ -156,6 +170,7 @@ export function PostEditor({ post, aboutMode = false }: PostEditorProps) {
   const [submitAction, setSubmitAction] = useState<SubmitAction | null>(null);
   const [saveFeedback, setSaveFeedback] = useState<SaveFeedback>('idle');
   const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [compressUploads, setCompressUploads] = useState(true);
   const [editorMode, setEditorMode] = useState<'edit' | 'preview' | 'split'>('edit');
   const [showPreviewTop, setShowPreviewTop] = useState(false);
   const [temporaryPaper, setTemporaryPaper] = useState<WriterAutosaveSnapshot | null>(null);
@@ -600,6 +615,52 @@ export function PostEditor({ post, aboutMode = false }: PostEditorProps) {
     });
   }
 
+  function wrapSelection(before: string, after: string, placeholder: string) {
+    const textarea = textareaRef.current;
+    const currentContent = syncContentFromTextarea();
+    const start = textarea?.selectionStart ?? currentContent.length;
+    const end = textarea?.selectionEnd ?? currentContent.length;
+    const selected = currentContent.slice(start, end) || placeholder;
+    const nextContent = `${currentContent.slice(0, start)}${before}${selected}${after}${currentContent.slice(end)}`;
+    updateField('contentMarkdown', nextContent);
+
+    window.requestAnimationFrame(() => {
+      textarea?.focus();
+      const selStart = start + before.length;
+      textarea?.setSelectionRange(selStart, selStart + selected.length);
+    });
+  }
+
+  function handleEditorKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey) {
+      return;
+    }
+
+    const key = event.key.toLowerCase();
+    if (key === 'b') {
+      event.preventDefault();
+      wrapSelection('**', '**', '加粗文字');
+    } else if (key === 'i') {
+      event.preventDefault();
+      wrapSelection('*', '*', '斜体文字');
+    } else if (key === 'k') {
+      event.preventDefault();
+      wrapSelection('[', '](https://)', '链接文字');
+    } else if (key === 's') {
+      event.preventDefault();
+      if (!isExisting && !isRecoveryPending) {
+        saveTemporaryPaper();
+      } else if (isEditorReady && !isRecoveryPending) {
+        const snapshot = buildCurrentAutosaveSnapshot();
+        if (snapshot && writeWriterAutosaveSnapshot(snapshot.draftKey, snapshot)) {
+          clearAutosaveTimers();
+          updateAutosaveSavedState(snapshot);
+          setMessage('已立即写入本地暂存。');
+        }
+      }
+    }
+  }
+
   async function uploadImageFile(file: File) {
     const formData = new FormData();
     formData.append('file', file);
@@ -634,9 +695,12 @@ export function PostEditor({ post, aboutMode = false }: PostEditorProps) {
 
     try {
       const snippets: string[] = [];
+      const compressionResults: ImageCompressionResult[] = [];
 
       for (const image of images) {
-        const upload = await uploadImageFile(image);
+        const prepared = await compressImageForUpload(image, { enabled: compressUploads });
+        compressionResults.push(prepared);
+        const upload = await uploadImageFile(prepared.file);
         const { asset } = upload;
 
         if (upload.created) {
@@ -647,7 +711,9 @@ export function PostEditor({ post, aboutMode = false }: PostEditorProps) {
       }
 
       insertMarkdown(snippets.join('\n\n'));
-      setMessage(images.length > 1 ? 'Images inserted.' : 'Image inserted.');
+      const compressionNote = formatCompressionSummary(compressionResults);
+      const baseText = images.length > 1 ? `已插入 ${images.length} 张图片` : '已插入图片';
+      setMessage(compressionNote ? `${baseText}（${compressionNote}）` : `${baseText}。`);
     } catch (uploadError) {
       setError(uploadError instanceof Error ? uploadError.message : 'Unable to upload image.');
     } finally {
@@ -1097,20 +1163,60 @@ export function PostEditor({ post, aboutMode = false }: PostEditorProps) {
               </button>
             </div>
             <div className="sc-writer-upload-state">
+              {(() => {
+                const stats = estimateEditorStats(form.contentMarkdown);
+                return stats.words > 0 ? (
+                  <span className="sc-writer-stats">
+                    {new Intl.NumberFormat('zh-CN').format(stats.words)} 字 · 约 {stats.minutes} 分钟
+                  </span>
+                ) : null;
+              })()}
               {!isEditorReady ? <span className="sc-badge">编辑器准备中</span> : null}
               {isEditorReady && isUploadingImage ? <span className="sc-badge">上传中</span> : null}
             </div>
           </div>
 
           {editorMode === 'edit' || editorMode === 'split' ? (
+            <div className="sc-writer-toolbar" role="toolbar" aria-label="Markdown 快捷插入">
+              <button type="button" title="二级标题" disabled={!isEditorReady || isRecoveryPending} onClick={() => wrapSelection('## ', '', '章节标题')}>H2</button>
+              <button type="button" title="三级标题" disabled={!isEditorReady || isRecoveryPending} onClick={() => wrapSelection('### ', '', '小节标题')}>H3</button>
+              <button type="button" title="加粗 (Ctrl+B)" disabled={!isEditorReady || isRecoveryPending} onClick={() => wrapSelection('**', '**', '加粗文字')}><strong>B</strong></button>
+              <button type="button" title="斜体 (Ctrl+I)" disabled={!isEditorReady || isRecoveryPending} onClick={() => wrapSelection('*', '*', '斜体文字')}><em>I</em></button>
+              <button type="button" title="行内代码" disabled={!isEditorReady || isRecoveryPending} onClick={() => wrapSelection('`', '`', 'code')}>&lt;/&gt;</button>
+              <button type="button" title="代码块" disabled={!isEditorReady || isRecoveryPending} onClick={() => insertMarkdown('```ts\n// 在此输入代码\n```')}>代码块</button>
+              <button type="button" title="引用" disabled={!isEditorReady || isRecoveryPending} onClick={() => wrapSelection('> ', '', '引用内容')}>引用</button>
+              <button type="button" title="提示块" disabled={!isEditorReady || isRecoveryPending} onClick={() => insertMarkdown('> [!TIP]\n> 在这里写一段提示或补充说明。')}>提示块</button>
+              <button type="button" title="链接 (Ctrl+K)" disabled={!isEditorReady || isRecoveryPending} onClick={() => wrapSelection('[', '](https://)', '链接文字')}>链接</button>
+              <button type="button" title="表格" disabled={!isEditorReady || isRecoveryPending} onClick={() => insertMarkdown('| 列一 | 列二 |\n| --- | --- |\n| 内容 | 内容 |')}>表格</button>
+              <button type="button" title="分割线" disabled={!isEditorReady || isRecoveryPending} onClick={() => insertMarkdown('---')}>分割线</button>
+              <button type="button" title="选择本地图片上传并插入" disabled={!isEditorReady || isRecoveryPending || isUploadingImage} onClick={() => imageInputRef.current?.click()}>插图</button>
+              <input
+                ref={imageInputRef}
+                type="file"
+                accept="image/webp,image/jpeg,image/png,image/gif"
+                multiple
+                hidden
+                onChange={(event) => {
+                  const selected = Array.from(event.target.files ?? []);
+                  event.target.value = '';
+                  if (selected.length > 0) {
+                    void uploadAndInsertImages(selected);
+                  }
+                }}
+              />
+            </div>
+          ) : null}
+
+          {editorMode === 'edit' || editorMode === 'split' ? (
             <div className={editorMode === 'split' ? 'sc-writer-split' : 'sc-writer-editor-wrap'}>
               <textarea
                 ref={textareaRef}
                 className="sc-writer-textarea"
-                placeholder="Write Markdown here. Paste or drop images to upload."
+                placeholder="在此使用 Markdown 写作，支持粘贴或拖拽图片自动上传（Ctrl+B 加粗，Ctrl+K 链接，Ctrl+S 立即暂存）。"
                 value={form.contentMarkdown}
                 disabled={!isEditorReady || isRecoveryPending}
                 onInput={(event) => updateField('contentMarkdown', event.currentTarget.value)}
+                onKeyDown={handleEditorKeyDown}
                 onDragOver={(event) => event.preventDefault()}
                 onDrop={handleDrop}
               onPaste={handlePaste}
@@ -1165,6 +1271,15 @@ export function PostEditor({ post, aboutMode = false }: PostEditorProps) {
                 disabled={isRecoveryPending}
                 onChange={(event) => updateField('tagInput', event.target.value)}
               />
+            </label>
+
+            <label className="sc-writer-compress-option">
+              <input
+                type="checkbox"
+                checked={compressUploads}
+                onChange={(event) => setCompressUploads(event.target.checked)}
+              />
+              <span>上传前自动压缩大图（转 WebP）</span>
             </label>
           </div>
         </div>

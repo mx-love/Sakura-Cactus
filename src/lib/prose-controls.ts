@@ -1,4 +1,5 @@
 import { getCodeLanguageLabel } from './code-language';
+import { highlightCodeBlock } from './code-highlight';
 
 async function copyText(value: string): Promise<void> {
   if (navigator.clipboard?.writeText) {
@@ -146,7 +147,10 @@ async function handleCodeCopyClick(event: Event) {
 export function bindCodeCopyControls(root: (ParentNode & EventTarget) = document): void {
   // Preview HTML can change while its delegated event root remains the same.
   for (const wrapper of root.querySelectorAll<HTMLElement>('.sc-code-block')) {
-    const code = wrapper.querySelector('pre > code');
+    const code = wrapper.querySelector<HTMLElement>('pre > code');
+    if (code) {
+      highlightCodeBlock(code);
+    }
     const language = code ? getCodeLanguageLabel(code.classList) : null;
     let label = wrapper.querySelector<HTMLElement>(':scope > .sc-code-language');
     if (!language) {

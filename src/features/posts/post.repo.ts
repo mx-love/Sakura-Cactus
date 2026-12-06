@@ -24,6 +24,7 @@ export interface PublicPostFeedRow {
   slug: string;
   title: string;
   excerpt: string | null;
+  content_markdown: string;
   published_at: string | null;
   updated_at: string;
 }
@@ -251,9 +252,8 @@ export async function listPublicFeedPosts(db: D1Database, limit = 50): Promise<P
   const { conditions, values } = publicPostWhere({ excludeAbout: true });
   const result = await db
     .prepare(
-      `SELECT posts.id, posts.slug, posts.title, posts.excerpt, posts.published_at, posts.updated_at
+      `SELECT posts.id, posts.slug, posts.title, posts.excerpt, posts.content_markdown, posts.published_at, posts.updated_at
        FROM posts
-       ${PUBLIC_COVER_JOIN}
        WHERE ${conditions.join(' AND ')}
        ORDER BY posts.published_at DESC, posts.updated_at DESC
        LIMIT ?`

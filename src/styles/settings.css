@@ -555,3 +555,124 @@
     flex-direction: column;
   }
 }
+
+/* Tag management & runtime status subpages */
+.sc-tag-admin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin-top: 1rem;
+}
+
+.sc-tag-merge-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.85rem;
+  margin-top: 0.85rem;
+}
+
+.sc-tag-merge-form label {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.sc-tag-merge-form label > span {
+  color: var(--color-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.sc-tag-admin-list {
+  display: grid;
+  gap: 0.65rem;
+  margin-top: 0.85rem;
+}
+
+.sc-tag-admin-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.75rem;
+  border-top: 1px solid var(--color-border);
+  padding-top: 0.65rem;
+}
+
+.sc-tag-admin-row:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.sc-tag-admin-meta {
+  white-space: nowrap;
+}
+
+.sc-tag-admin-actions {
+  display: inline-flex;
+  gap: 0.45rem;
+}
+
+.sc-status-check-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0.85rem 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.sc-status-check-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-top: 1px solid var(--color-border);
+  padding-top: 0.75rem;
+}
+
+.sc-status-check-item:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.sc-status-check-item strong {
+  color: var(--color-text);
+  font-size: 0.92rem;
+}
+
+.sc-status-check-item p {
+  margin: 0.2rem 0 0;
+  color: var(--color-muted);
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+
+.sc-status-pill {
+  flex: 0 0 auto;
+  border-radius: 999px;
+  padding: 0.22rem 0.65rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.sc-status-pill-ok {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.sc-status-pill-warn {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+@media (max-width: 720px) {
+  .sc-tag-merge-form,
+  .sc-tag-admin-row {
+    grid-template-columns: 1fr;
+  }
+
+  .sc-status-check-item {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

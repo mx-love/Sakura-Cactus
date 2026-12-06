@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 import { getPublicFeedPosts } from '@/features/posts/post.service';
 import { decodeHtmlEntities } from '@/features/posts/post.renderer';
+import { renderRssContentHtml } from '@/lib/rss-content';
 import { getSiteOrigin } from '@/lib/seo';
 
 export const prerender = false;
@@ -41,12 +42,14 @@ function toRssDate(value: string | null | undefined): string {
 export const GET: APIRoute = async () => {
   const siteUrl = getSiteOrigin();
   const siteIdentity = readSiteIdentity();
-  const posts = await getPublicFeedPosts(50);
+  const feedUrl = absoluteUrl('/rss.xml', siteUrl);
+  const posts = await getPublicFeedPosts(30);
 
   const items = posts
     .map((post) => {
       const postUrl = absoluteUrl(`/posts/${post.slug}`, siteUrl);
       const excerpt = post.excerpt ? decodeHtmlEntities(post.excerpt) : '';
+      const fullContentHtml = renderRssContentHtml(post.content_markdown ?? '', siteUrl) || excerpt;
       const pubDate = toRssDate(post.published_at);
 
       return `    <item>
@@ -55,17 +58,18 @@ export const GET: APIRoute = async () => {
       <guid isPermaLink="true">${escapeXml(postUrl)}</guid>
       ${pubDate ? `<pubDate>${escapeXml(pubDate)}</pubDate>` : ''}
       <description>${escapeXml(excerpt)}</description>
-      <content:encoded>${escapeXml(excerpt)}</content:encoded>
+      <content:encoded>${escapeXml(fullContentHtml)}</content:encoded>
     </item>`;
     })
     .join('\n');
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/">
   <channel>
     <title>${escapeXml(siteIdentity.name)}</title>
     <description>${escapeXml(siteIdentity.description)}</description>
     <link>${escapeXml(siteUrl)}</link>
+    <atom:link href="${escapeXml(feedUrl)}" rel="self" type="application/rss+xml" />
     <language>${escapeXml(SITE_LANGUAGE)}</language>
     <ttl>60</ttl>
     <lastBuildDate>${escapeXml(new Date().toUTCString())}</lastBuildDate>

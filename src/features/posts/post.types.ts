@@ -56,6 +56,8 @@ export interface PublicPostSummary {
 
 export interface PublicPostDetail extends PublicPostSummary {
   contentHtml: string;
+  wordCount: number;
+  readingTimeMinutes: number;
   seoTitle: string | null;
   seoDescription: string | null;
   status: PostStatus;
@@ -93,6 +95,8 @@ export function toPublicPostDetail(post: PostRow, tags: PublicPostTag[] = []): P
     ...toPublicPostSummary(post, tags),
     // Re-render from Markdown on read so legacy/stale stored HTML always uses the current sanitizer policy.
     contentHtml: renderMarkdown(post.content_markdown),
+    wordCount: Math.max(0, Number(post.word_count) || 0),
+    readingTimeMinutes: Math.max(1, Number(post.reading_time_minutes) || 1),
     seoTitle: post.seo_title ? decodeHtmlEntities(post.seo_title) : null,
     seoDescription: post.seo_description ? decodeHtmlEntities(post.seo_description) : null,
     status: post.status,

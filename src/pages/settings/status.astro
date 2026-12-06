@@ -1,0 +1,79 @@
+---
+import SiteLayout from '@/components/layout/SiteLayout.astro';
+import { getCurrentAdminUser } from '@/features/auth/auth.service';
+import { getAdminRuntimeStatus } from '@/features/settings/status.service';
+import { formatBytesShort } from '@/lib/image-compress';
+import { ROBOTS_NOINDEX_NOFOLLOW } from '@/lib/seo';
+import { formatSiteDateTime } from '@/lib/site-time';
+
+export const prerender = false;
+
+const adminUser = await getCurrentAdminUser(Astro);
+
+if (!adminUser) {
+  return Astro.redirect(`/admin/login?next=${encodeURIComponent('/settings/status')}`);
+}
+
+const status = await getAdminRuntimeStatus();
+---
+
+<SiteLayout title="运行状态 | Sakura Cactus" description="Sakura Cactus 后台运行状态" robots={ROBOTS_NOINDEX_NOFOLLOW}>
+  <section class="sc-settings-page sc-data-page">
+    <div class="sc-page-shell">
+      <header class="sc-settings-header">
+        <div>
+          <p class="sc-label">Diagnostics · 运行状态</p>
+          <h1>运行状态</h1>
+        </div>
+        <a class="sc-settings-link" href="/settings">返回设置</a>
+      </header>
+
+      <div class="sc-settings-content sc-data-grid">
+        <section class="sc-settings-group sc-data-panel">
+          <h2>站点资源概览</h2>
+          <dl class="sc-data-stats">
+            <div>
+              <dt>公开文章</dt>
+              <dd>{status.counts.publishedPosts}</dd>
+            </div>
+            <div>
+              <dt>标签（未引用 {status.counts.unusedTags}）</dt>
+              <dd>{status.counts.totalTags}</dd>
+            </div>
+            <div>
+              <dt>R2 图片（{formatBytesShort(status.counts.totalAssetBytes)}）</dt>
+              <dd>{status.counts.activeAssets}</dd>
+            </div>
+            <div>
+              <dt>友链（待审 {status.counts.pendingFriends} / 异常 {status.counts.unhealthyFriends}）</dt>
+              <dd>{status.counts.approvedFriends}</dd>
+            </div>
+          </dl>
+          <p class="sc-data-note">
+            当前活跃登录会话：{status.counts.activeSessions} · 上次过期图片清理：{status.maintenance.lastRunAt ? formatSiteDateTime(status.maintenance.lastRunAt) : '尚未记录'} · 检查时间：{formatSiteDateTime(status.checkedAt)}
+          </p>
+        </section>
+
+        <section class="sc-settings-group sc-data-panel">
+          <h2>绑定与安全配置自检</h2>
+          <ul class="sc-status-check-list">
+            {status.checks.map((item) => (
+              <li class="sc-status-check-item">
+                <div>
+                  <strong>{item.label}</strong>
+                  <p>{item.detail}</p>
+                </div>
+                <span class:list={['sc-status-pill', item.ok ? 'sc-status-pill-ok' : 'sc-status-pill-warn']}>
+                  {item.ok ? '正常' : '待确认'}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p class="sc-data-note">
+            本页仅展示布尔配置状态与汇总计数，绝不回传管理员密码、会话密钥或原始环境变量值。
+          </p>
+        </section>
+      </div>
+    </div>
+  </section>
+</SiteLayout>

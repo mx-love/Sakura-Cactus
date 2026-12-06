@@ -1,0 +1,134 @@
+---
+import SiteLayout from '@/components/layout/SiteLayout.astro';
+import { getCurrentAdminUser } from '@/features/auth/auth.service';
+import { getAdminTags } from '@/features/tags/tag.service';
+import { ROBOTS_NOINDEX_NOFOLLOW } from '@/lib/seo';
+
+export const prerender = false;
+
+const adminUser = await getCurrentAdminUser(Astro);
+
+if (!adminUser) {
+  return Astro.redirect(`/admin/login?next=${encodeURIComponent('/settings/tags')}`);
+}
+
+const tags = await getAdminTags();
+const unusedCount = tags.filter((tag) => tag.post_count === 0).length;
+---
+
+<SiteLayout title="标签管理 | Sakura Cactus" description="Sakura Cactus 标签管理" robots={ROBOTS_NOINDEX_NOFOLLOW}>
+  <section class="sc-settings-page sc-data-page">
+    <div class="sc-page-shell">
+      <header class="sc-settings-header">
+        <div>
+          <p class="sc-label">Taxonomy · 标签</p>
+          <h1>标签管理</h1>
+        </div>
+        <a class="sc-settings-link" href="/settings">返回设置</a>
+      </header>
+
+      <div class="sc-settings-content sc-data-grid">
+        <section class="sc-settings-group sc-data-panel">
+          <h2>概览与清理</h2>
+          <dl class="sc-data-stats">
+            <div>
+              <dt>全部标签</dt>
+              <dd>{tags.length}</dd>
+            </div>
+            <div>
+              <dt>未引用标签</dt>
+              <dd>{unusedCount}</dd>
+            </div>
+          </dl>
+          <div class="sc-tag-admin-toolbar">
+            <button
+              class="sc-button sc-button-secondary sc-button-small"
+              id="cleanup-unused-tags-button"
+              type="button"
+              disabled={unusedCount === 0}
+            >
+              一键清理未引用标签（{unusedCount}）
+            </button>
+            <p class="sc-data-note" id="tags-admin-message" role="status" aria-live="polite"></p>
+          </div>
+        </section>
+
+        {tags.length >= 2 ? (
+          <section class="sc-settings-group sc-data-panel">
+            <h2>合并重复标签</h2>
+            <p class="sc-data-note">将源标签关联的所有文章合并到目标标签，并自动删除源标签。</p>
+            <form class="sc-tag-merge-form" id="merge-tags-form">
+              <label>
+                <span>源标签（将被删除）</span>
+                <select class="sc-select" id="merge-source-tag" required>
+                  <option value="">选择源标签</option>
+                  {tags.map((tag) => (
+                    <option value={tag.id}>{tag.name}（{tag.post_count} 篇）</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <span>目标标签（保留）</span>
+                <select class="sc-select" id="merge-target-tag" required>
+                  <option value="">选择目标标签</option>
+                  {tags.map((tag) => (
+                    <option value={tag.id}>{tag.name}（{tag.post_count} 篇）</option>
+                  ))}
+                </select>
+              </label>
+              <button class="sc-button sc-button-primary sc-button-small" id="merge-tags-submit" type="submit">执行合并</button>
+            </form>
+          </section>
+        ) : null}
+
+        <section class="sc-settings-group sc-data-panel">
+          <h2>全部标签（重命名 / 删除）</h2>
+          {tags.length === 0 ? (
+            <p class="sc-data-note">当前还没有标签，发表带标签的文章后会自动出现在这里。</p>
+          ) : (
+            <div class="sc-tag-admin-list" id="tags-admin-list">
+              {tags.map((tag) => (
+                <div class="sc-tag-admin-row" data-tag-row>
+                  <input
+                    class="sc-input"
+                    type="text"
+                    value={tag.name}
+                    maxlength="40"
+                    aria-label={`标签 ${tag.name} 名称`}
+                    data-tag-name-input
+                  />
+                  <span class="sc-tag-admin-meta sc-label">/{tag.slug} · {tag.post_count} 篇</span>
+                  <div class="sc-tag-admin-actions">
+                    <button
+                      class="sc-button sc-button-secondary sc-button-small"
+                      type="button"
+                      data-tag-action="rename"
+                      data-tag-id={tag.id}
+                    >
+                      保存名称
+                    </button>
+                    <button
+                      class="sc-button sc-button-danger sc-button-small"
+                      type="button"
+                      data-tag-action="delete"
+                      data-tag-id={tag.id}
+                      data-tag-name={tag.name}
+                    >
+                      删除
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    import { bindTagsAdminPage } from '@/lib/tags-admin-client';
+
+    bindTagsAdminPage();
+  </script>
+</SiteLayout>
